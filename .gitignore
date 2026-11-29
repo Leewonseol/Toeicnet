@@ -14,3 +14,6 @@ __pycache__/
 /notes/
 /exports/
 /reports/*.generated.md
+# 아직 올리지 않은 표(해커스 교재 뜻 포함). 학습용 vocabulary.csv는 소유자 요청(2026-11-29)으로 올렸다.
+/vocabulary/internal/vocabulary_full.csv
+/vocabulary/internal/study_relation_review.csv

@@ -1,4 +1,8 @@
-"""Build the single learner CSV vocabulary/vocabulary.csv from the existing rebuild-v2 analysis.
+"""Build the full learner table vocabulary/internal/vocabulary_full.csv from the existing rebuild-v2 analysis.
+
+The study file vocabulary/vocabulary.csv keeps only the headword, meaning, prefix, suffix,
+derivative and synonym columns; it is written from this table by review_study_relations.py and
+simplify_vocabulary_csv.py. The other columns stay here.
 
 No new analysis is done. Every related word or expression is written as `word — meaning`:
 textbook words carry their textbook gloss; other words carry the English definition of the
@@ -288,7 +292,7 @@ def main():
         coverage.append({"표제어": x["headword"], **{h: "not_analyzed_pdf_only" for h in HEADER[5:]}})
     out.sort(key=lambda r: (int(r[0].split(",")[0]), min(DECK_ORDER[k] for k, v in DECK.items() if v in r[1].split(", "))))
 
-    path = ROOT / "vocabulary/vocabulary.csv"
+    path = ROOT / "vocabulary/internal/vocabulary_full.csv"
     with path.open("w", encoding="utf-8-sig", newline="") as h:
         w = csv.writer(h, quoting=csv.QUOTE_MINIMAL)
         w.writerow(HEADER)

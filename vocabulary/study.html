@@ -120,11 +120,10 @@ th:first-child, td:first-child { text-align: left; }
 
   <section id="loader" class="panel hidden">
     <h2 style="margin-top:0;font-size:18px">vocabulary.csv 불러오기</h2>
-    <p>이 페이지에는 어휘 데이터가 들어 있지 않습니다. 비공개 저장소에서 내려받은 <code>vocabulary/vocabulary.csv</code>를 선택하면 이 기기의 브라우저 저장소에만 보관됩니다. 다음 방문부터는 다시 선택할 필요가 없습니다.</p>
+    <p>이 페이지에는 어휘 데이터가 들어 있지 않습니다. 학습용 <code>vocabulary.csv</code>를 선택하면 이 기기의 브라우저 저장소에만 보관됩니다. 다음 방문부터는 다시 선택할 필요가 없습니다.</p>
     <ol class="small">
-      <li>GitHub에 로그인한 Safari에서 <a id="repoLink" href="https://github.com/Leewonseol/Toeicnet/blob/main/vocabulary/vocabulary.csv" rel="noreferrer" target="_blank">vocabulary.csv</a>를 엽니다.</li>
-      <li>다운로드(Download raw file) 버튼을 누르거나 <b>Raw</b>를 길게 눌러 <b>링크된 파일 다운로드</b>를 고릅니다. 파일은 <b>파일 앱 › 다운로드</b>에 저장됩니다.</li>
-      <li>아래 버튼으로 그 파일을 선택합니다.</li>
+      <li>저장소의 <a id="repoLink" href="https://github.com/Leewonseol/Toeicnet/blob/main/vocabulary/vocabulary.csv" rel="noreferrer" target="_blank">vocabulary.csv</a>를 Safari에서 열어 다운로드하거나(<b>Raw</b>를 길게 눌러 <b>링크된 파일 다운로드</b>), 보관해 둔 사본을 <b>파일 앱</b>으로 가져옵니다.</li>
+      <li>아래 버튼으로 그 파일을 선택합니다(열은 DAY, 구분, 영어 표제어, 품사, 뜻, 접두사, 접미사, 파생어, 동의어).</li>
     </ol>
     <div class="row">
       <span class="filebtn"><button class="primary" type="button" tabindex="-1">CSV 파일 선택</button><input id="csvFile" type="file" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values"></span>
@@ -136,8 +135,8 @@ th:first-child, td:first-child { text-align: left; }
   <section id="tab-browse" class="hidden">
     <div class="panel">
       <div class="row">
-        <div class="grow"><label for="q">검색어 (영어·한국어, 여러 단어는 모두 포함)</label>
-          <input id="q" type="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: apply, 지원, -ment"></div>
+        <div class="grow"><label for="q">검색어 (여러 단어는 모두 포함)</label>
+          <input id="q" type="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: apply"></div>
         <div style="flex:0 1 180px"><label for="scope">검색 범위</label><select id="scope"></select></div>
       </div>
       <div class="grid four" style="margin-top:8px">
@@ -163,11 +162,14 @@ th:first-child, td:first-child { text-align: left; }
 
   <section id="tab-study" class="hidden">
     <div id="studySetup" class="panel">
-      <p class="small muted" style="margin-top:0">보기 전에 답을 먼저 떠올리고(능동적 인출), 정답을 확인한 뒤 스스로 평가합니다. 평가에 따라 다음 복습일이 정해집니다(간격 반복).</p>
+      <p class="small muted" style="margin-top:0">보기 전에 답을 먼저 떠올리고(능동적 인출), 정답을 확인한 뒤 스스로 평가합니다. 평가에 따라 다음 복습일이 정해집니다(간격 반복). 뜻 카드(영어 → 뜻, 뜻 → 영어)와 접두사·접미사·파생어·동의어 카드는 복습 일정을 따로 둡니다.</p>
       <div class="grid">
         <div><label for="sScope">범위</label><select id="sScope"></select></div>
-        <div><label for="sDir">방향</label><select id="sDir">
-          <option value="en-ko">영어 → 뜻</option><option value="ko-en">뜻 → 영어(입력)</option><option value="mix">섞기</option></select></div>
+        <div><label for="sDir">인출 유형</label><select id="sDir">
+          <option value="en-ko">영어 단어 → 뜻</option><option value="ko-en">뜻 → 영어 단어(입력)</option>
+          <option value="prefix">접두사와 뜻</option><option value="suffix">접미사와 뜻·기능</option>
+          <option value="deriv">파생어와 뜻</option><option value="syn">동의어와 뜻</option>
+          <option value="mix">섞기(모든 유형)</option></select></div>
         <div><label for="sNew">하루 새 단어 수</label><input id="sNew" type="number" min="0" max="500" inputmode="numeric"></div>
         <div><label>&nbsp;</label><button id="startStudy" class="primary" type="button" style="width:100%">학습 시작</button></div>
       </div>
@@ -214,15 +216,27 @@ th:first-child, td:first-child { text-align: left; }
 <script>
 'use strict';
 (function () {
-  // build_vocabulary_csv.py의 HEADER와 같아야 한다(tests/test_study_html.py에서 확인).
-  const HEADER = ["DAY", "구분", "표제어", "품사", "뜻", "파생어", "합성어", "접두사", "접미사", "어근", "공통 어원", "동의어", "유의어", "사용 용법"];
-  const RELATED = ["파생어", "합성어", "접두사", "접미사", "어근", "공통 어원", "동의어", "유의어", "사용 용법"];
+  // simplify_vocabulary_csv.py의 HEADER와 같아야 한다(tests/test_study_html.py에서 확인).
+  const HEADER = ["DAY", "구분", "영어 표제어", "품사", "뜻", "접두사", "접미사", "파생어", "동의어"];
+  // 이전 형식(14열) CSV의 열 이름. 이전 CSV를 보관한 기기에서도 열리고, 학습 대상 열만 읽는다.
+  const LEGACY = { "영어 표제어": "표제어" };
+  const RELATED = ["접두사", "접미사", "파생어", "동의어"];
+  const LINKED = ["파생어", "동의어"];
+  // 인출 유형. 뜻 카드의 id는 표제어 키 그대로(이전 기록과 같음), 관계 카드는 "키::유형"이다.
+  const KINDS = [
+    { k: "prefix", col: "접두사", label: "접두사와 뜻", ask: "이 단어의 접두사와 그 뜻은?" },
+    { k: "suffix", col: "접미사", label: "접미사와 뜻·기능", ask: "이 단어의 접미사와 그 뜻·기능은?" },
+    { k: "deriv", col: "파생어", label: "파생어와 뜻", ask: "이 단어의 파생어와 각각의 뜻은?" },
+    { k: "syn", col: "동의어", label: "동의어와 뜻", ask: "이 뜻의 동의어와 각각의 뜻은?" },
+  ];
+  const KIND = Object.fromEntries(KINDS.map((x) => [x.k, x]));
+  const SCOPES = [["hw", "영어 표제어"], ["ko", "한국어 뜻"]].concat(RELATED.map((h) => ["f:" + h, h]));
   const MAIN_DECK = "본 단어";
   const BACK_DECKS = ["기초", "800점", "900점"];
   const PAGE_SIZE = 30;
   const MIN = 60000;
   const BACKUP_DAYS = 7;
-  const DEFAULTS = { newPerDay: 20, dir: "en-ko", q: "", scope: "all", day: "", deck: "", pos: "", state: "" };
+  const DEFAULTS = { newPerDay: 20, dir: "en-ko", q: "", scope: "hw", day: "", deck: "", pos: "", state: "" };
 
   const $ = (id) => document.getElementById(id);
   function el(tag, attrs) {
@@ -277,6 +291,7 @@ th:first-child, td:first-child { text-align: left; }
     const head = rows[0].map((h) => h.trim());
     const col = {};
     head.forEach((h, i) => { col[h] = i; });
+    HEADER.forEach((h) => { if (!(h in col) && LEGACY[h] in col) col[h] = col[LEGACY[h]]; });
     const missing = HEADER.filter((h) => !(h in col));
     if (missing.length) throw new Error("vocabulary.csv 형식이 아닙니다. 없는 열: " + missing.join(", "));
     const items = [], seen = new Map();
@@ -285,16 +300,16 @@ th:first-child, td:first-child { text-align: left; }
       if (raw.length === 1 && raw[0].trim() === "") continue;
       const o = {};
       HEADER.forEach((h) => { o[h] = (raw[col[h]] || "").replace(/\r\n?/g, "\n").trim(); });
-      if (!o["표제어"]) continue;
-      let id = keyOf(o["표제어"]);
+      if (!o["영어 표제어"]) continue;
+      let id = keyOf(o["영어 표제어"]);
       if (seen.has(id)) { seen.set(id, seen.get(id) + 1); id += "#" + seen.get(id); } else seen.set(id, 1);
       const f = {};
       RELATED.forEach((h) => { f[h] = norm(o[h]); });
-      const rel = RELATED.map((h) => f[h]).join("\n");
       items.push({
-        id, idx: items.length, row: o,
+        id, idx: items.length, row: o, hw: o["영어 표제어"],
         days: splitList(o.DAY), decks: splitList(o["구분"]), pos: splitList(o["품사"]),
-        n: { hw: norm(o["표제어"]), ko: norm(o["뜻"]), f, rel, all: norm(o["표제어"]) + "\n" + norm(o["뜻"]) + "\n" + rel },
+        kinds: KINDS.filter((x) => o[x.col]).map((x) => x.k),
+        n: { hw: norm(o["영어 표제어"]), ko: norm(o["뜻"]), f },
       });
     }
     if (!items.length) throw new Error("어휘 행이 없습니다.");
@@ -425,15 +440,15 @@ th:first-child, td:first-child { text-align: left; }
   const fmtDate = (t) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   function newToday(now) {
     const s = startOfDay(now); let n = 0;
-    S.cards.forEach((c) => { if (c.first >= s) n++; });
+    S.cards.forEach((c) => { if (c.first >= s) n++; });  // 뜻 카드와 관계 카드를 모두 센다
     return n;
   }
 
   // ---------- 찾아보기 ----------
   function initFilters() {
     const scope = $("scope");
-    [["all", "전체 항목"], ["hw", "영어 표제어"], ["ko", "한국어 뜻"], ["related", "관련어 전체"]]
-      .concat(RELATED.map((h) => ["f:" + h, h])).forEach(([v, t]) => scope.append(el("option", { value: v, text: t })));
+    clear(scope);
+    SCOPES.forEach(([v, t]) => scope.append(el("option", { value: v, text: t })));
     const days = new Set(), pos = new Set();
     S.items.forEach((it) => { it.days.forEach((d) => days.add(d)); it.pos.forEach((p) => pos.add(p)); });
     const fill = (sel, first, values) => {
@@ -449,7 +464,7 @@ th:first-child, td:first-child { text-align: left; }
     const st = S.settings;
     $("q").value = st.q; scope.value = st.scope; $("fDay").value = st.day; $("fDeck").value = st.deck;
     $("fPos").value = st.pos; $("fState").value = st.state;
-    if (scope.value !== st.scope) scope.value = "all";
+    if (scope.value !== st.scope) { scope.value = "hw"; st.scope = "hw"; }  // 이전 범위(전체 등)는 영어 표제어로
   }
 
   function readFilters() {
@@ -460,10 +475,8 @@ th:first-child, td:first-child { text-align: left; }
   }
 
   function scopeText(it, scope) {
-    if (scope === "all") return it.n.all;
     if (scope === "hw") return it.n.hw;
     if (scope === "ko") return it.n.ko;
-    if (scope === "related") return it.n.rel;
     return it.n.f[scope.slice(2)] || "";
   }
 
@@ -474,13 +487,15 @@ th:first-child, td:first-child { text-align: left; }
     return it.decks.indexOf(deck) >= 0;
   }
 
+  // 단어의 카드: 뜻 카드와 관계 카드(있는 것만).
+  const wordCards = (it) => ["meaning"].concat(it.kinds).map((k) => S.cards.get(cardId(it, k))).filter(Boolean);
   function stateOk(it, state, now) {
     if (!state) return true;
-    const c = S.cards.get(it.id);
-    if (state === "new") return !isLearned(c);
-    if (state === "learned") return isLearned(c);
-    if (state === "due") return isDue(c, now);
-    if (state === "hard") return !!(c && c.again >= 2);
+    const cs = wordCards(it);
+    if (state === "new") return !cs.some(isLearned);
+    if (state === "learned") return cs.some(isLearned);
+    if (state === "due") return cs.some((c) => isDue(c, now));
+    if (state === "hard") return cs.some((c) => c.again >= 2);
     return true;
   }
 
@@ -500,11 +515,11 @@ th:first-child, td:first-child { text-align: left; }
         const text = scopeText(it, st.scope);
         if (!terms.every((t) => text.indexOf(t) >= 0)) continue;
         const hw = it.n.hw;
-        const hwScope = st.scope === "all" || st.scope === "hw";
+        const hwScope = st.scope === "hw";
         if (hwScope && hw === q) score = 0;
         else if (hwScope && hw.indexOf(q) === 0) score = 1;
         else if (hwScope && hw.indexOf(q) >= 0) score = 2;
-        else if ((st.scope === "all" || st.scope === "ko") && it.n.ko.indexOf(q) >= 0) score = 3;
+        else if (st.scope === "ko" && it.n.ko.indexOf(q) >= 0) score = 3;
         else score = 4;
       }
       out.push([score, it]);
@@ -550,14 +565,14 @@ th:first-child, td:first-child { text-align: left; }
   }
 
   function cardStatus(it) {
-    const c = S.cards.get(it.id), now = Date.now();
-    if (!isLearned(c)) return "아직 학습하지 않음";
-    return "복습 " + c.reps + "회 · '다시' " + c.again + "회 · 다음 복습 " +
+    const now = Date.now();
+    const one = (c) => !isLearned(c) ? "아직 학습하지 않음" : "복습 " + c.reps + "회 · '다시' " + c.again + "회 · 다음 복습 " +
       (c.due <= now ? "지금" : c.ivl > 0 ? fmtDate(c.due) : "곧") + " · 간격 " + (c.ivl > 0 ? c.ivl + "일" : "익히는 중");
+    return ["뜻: " + one(S.cards.get(it.id))].concat(it.kinds.map((k) => KIND[k].label + ": " + one(S.cards.get(cardId(it, k))))).join("\n");
   }
 
   function searchFor(word) {
-    $("q").value = word; $("scope").value = "all"; S.page = 0; readFilters(); refresh(true);
+    $("q").value = word; $("scope").value = "hw"; S.page = 0; readFilters(); refresh(true);
     window.scrollTo(0, 0);
   }
 
@@ -578,11 +593,11 @@ th:first-child, td:first-child { text-align: left; }
     body.append(el("h3", { text: "뜻" }), el("div", { class: "pre" }, highlight(o["뜻"], terms)));
     RELATED.forEach((h) => {
       if (!o[h]) return;
-      const link = h !== "접두사" && h !== "접미사";
+      const link = LINKED.indexOf(h) >= 0;
       body.append(el("h3", { text: h }), el("ul", null, o[h].split("\n").filter(Boolean).map((line) => relatedLine(line, terms, link))));
     });
     body.append(el("h3", { text: "학습" }), el("div", { class: "row" },
-      el("span", { class: "small grow", text: cardStatus(it) }),
+      el("span", { class: "small grow pre", text: cardStatus(it) }),
       el("button", { type: "button", onclick: () => startSession([it], true) }, "이 단어 학습")));
     return body;
   }
@@ -591,7 +606,7 @@ th:first-child, td:first-child { text-align: left; }
     const o = it.row;
     const d = el("details");
     const sum = el("summary", null,
-      el("div", null, el("span", { class: "hw", lang: "en" }, highlight(o["표제어"], terms)), " ", badges(it)),
+      el("div", null, el("span", { class: "hw", lang: "en" }, highlight(it.hw, terms)), " ", badges(it)),
       el("div", { class: "gloss" }, highlight(o["뜻"], terms)));
     d.append(sum);
     d.addEventListener("toggle", () => { if (d.open && d.children.length === 1) d.append(detailBody(it, terms)); });
@@ -611,7 +626,7 @@ th:first-child, td:first-child { text-align: left; }
     list.append(frag);
     $("resultInfo").textContent = total
       ? fmtN(total) + "개 중 " + fmtN(start + 1) + "–" + fmtN(start + slice.length) + " (전체 " + fmtN(S.items.length) + "개)"
-      : "조건에 맞는 단어가 없습니다.";
+      : "조건에 맞는 단어가 없습니다." + (/[가-힣]/.test(S.settings.q) && S.settings.scope !== "ko" ? " 한국어로 찾으려면 검색 범위를 '한국어 뜻'으로 바꾸세요." : "");
     const sel = $("pageSel");
     clear(sel);
     for (let p = 0; p < pages; p++) sel.append(el("option", { value: String(p), text: (p + 1) + " / " + pages + "쪽" }));
@@ -633,17 +648,27 @@ th:first-child, td:first-child { text-align: left; }
   }
 
   // ---------- 학습 ----------
-  const Q = { queue: [], cur: null, dir: "en-ko", revealed: false, shownAt: 0, done: 0, again: 0, total: 0, typedOk: null, hinted: 0 };
+  // 과제 = { it, kind }. kind "meaning"은 영어 → 뜻 / 뜻 → 영어(카드 하나), 나머지는 KINDS의 관계 카드.
+  const Q = { queue: [], cur: null, kind: "meaning", dir: "en-ko", revealed: false, shownAt: 0, done: 0, again: 0, total: 0, typedOk: null, hinted: 0 };
+
+  const cardId = (it, kind) => kind === "meaning" ? it.id : it.id + "::" + kind;
+  const baseId = (id) => String(id).split("::")[0];
+  const kindOf = (id) => { const i = String(id).indexOf("::"); return i < 0 ? "meaning" : String(id).slice(i + 2); };
+  function kindsFor(it, mode) {
+    if (mode === "en-ko" || mode === "ko-en") return ["meaning"];
+    if (KIND[mode]) return it.kinds.indexOf(mode) >= 0 ? [mode] : [];
+    return ["meaning"].concat(it.kinds);
+  }
 
   function studyScope() { return $("sScope").value === "all" ? S.items : S.filtered; }
 
   function buildQueue(scope, now) {
-    const due = [], fresh = [];
-    scope.forEach((it) => {
-      const c = S.cards.get(it.id);
-      if (isLearned(c)) { if (c.due <= now) due.push(it); } else fresh.push(it);
-    });
-    due.sort((a, b) => S.cards.get(a.id).due - S.cards.get(b.id).due);
+    const mode = S.settings.dir, due = [], fresh = [];
+    scope.forEach((it) => kindsFor(it, mode).forEach((kind) => {
+      const c = S.cards.get(cardId(it, kind));
+      if (isLearned(c)) { if (c.due <= now) due.push({ it, kind, due: c.due }); } else fresh.push({ it, kind });
+    }));
+    due.sort((a, b) => a.due - b.due);
     const left = Math.max(0, (S.settings.newPerDay | 0) - newToday(now));
     return { due, fresh: fresh.slice(0, left), freshTotal: fresh.length, left };
   }
@@ -656,16 +681,20 @@ th:first-child, td:first-child { text-align: left; }
     sel.append(el("option", { value: "all", text: "전체 (" + fmtN(S.items.length) + "개)" }));
     sel.value = keep;
     const b = buildQueue(studyScope(), Date.now());
-    $("studyCounts").textContent = "복습할 단어 " + fmtN(b.due.length) + "개 · 새 단어 " + fmtN(b.fresh.length) +
-      "개 (오늘 남은 새 단어 한도 " + fmtN(b.left) + "개, 범위 안 미학습 " + fmtN(b.freshTotal) + "개)";
+    const label = $("sDir").selectedOptions && $("sDir").selectedOptions[0] ? $("sDir").selectedOptions[0].textContent : "";
+    $("studyCounts").textContent = "[" + label + "] 복습할 카드 " + fmtN(b.due.length) + "개 · 새 카드 " + fmtN(b.fresh.length) +
+      "개 (오늘 남은 새 카드 한도 " + fmtN(b.left) + "개, 범위 안 미학습 " + fmtN(b.freshTotal) + "개)";
     $("startStudy").disabled = !(b.due.length + b.fresh.length);
   }
 
   function startSession(items, forced) {
     const now = Date.now();
     let queue;
-    if (forced) queue = items.slice();
-    else { const b = buildQueue(items, now); queue = b.due.concat(b.fresh); }
+    if (forced) {
+      queue = [];
+      items.forEach((it) => kindsFor(it, S.settings.dir).forEach((kind) => queue.push({ it, kind })));
+      if (!queue.length) items.forEach((it) => queue.push({ it, kind: "meaning" }));
+    } else { const b = buildQueue(items, now); queue = b.due.concat(b.fresh); }
     if (!queue.length) return;
     Object.assign(Q, { queue, cur: null, done: 0, again: 0, total: queue.length });
     showTab("study");
@@ -685,44 +714,68 @@ th:first-child, td:first-child { text-align: left; }
     return out;
   }
 
+  // 관계 칸에서 채점에 쓰는 형태: 접사(re-, -ment) 또는 "단어 — 뜻"의 단어.
+  function answerForms(it, kind) {
+    const lines = it.row[KIND[kind].col].split("\n").filter(Boolean);
+    if (kind === "prefix" || kind === "suffix") return lines.map((l) => l.split(" : ")[0]).filter((x) => /^-|-$/.test(x));
+    return lines.map((l) => l.split(" — ")[0]);
+  }
+  const affixCanon = (s) => norm(s).replace(/[^a-z]/g, "");
+
   function nextCard() {
-    Q.cur = Q.queue.shift() || null;
+    const task = Q.queue.shift() || null;
+    Q.cur = task ? task.it : null;
     if (!Q.cur) { endSession(); return; }
     const it = Q.cur, o = it.row;
+    Q.kind = task.kind;
     const setting = S.settings.dir;
-    Q.dir = setting === "mix" ? (Math.random() < 0.5 ? "en-ko" : "ko-en") : setting;
+    Q.dir = Q.kind !== "meaning" ? Q.kind : setting === "ko-en" ? "ko-en" : setting === "en-ko" ? "en-ko" : (Math.random() < 0.5 ? "en-ko" : "ko-en");
     Q.revealed = false; Q.typedOk = null; Q.hinted = 0; Q.shownAt = Date.now();
     $("sProgress").textContent = "남은 카드 " + (Q.queue.length + 1) + " · 완료 " + Q.done;
     const meta = $("sMeta"); clear(meta); badges(it).forEach((b) => meta.append(b));
-    const c = S.cards.get(it.id);
-    meta.append(el("span", { class: "chip", text: isLearned(c) ? "복습" : "새 단어" }));
+    const c = S.cards.get(cardId(it, Q.kind));
+    meta.append(el("span", { class: "chip", text: Q.kind === "meaning" ? (Q.dir === "en-ko" ? "영어 → 뜻" : "뜻 → 영어") : KIND[Q.kind].label }));
+    meta.append(el("span", { class: "chip", text: isLearned(c) ? "복습" : "새 카드" }));
     const prompt = $("sPrompt");
     clear(prompt);
     const input = $("sInput");
     input.value = "";
+    $("hintBtn").classList.add("hidden");
     if (Q.dir === "en-ko") {
       prompt.className = "card-prompt"; prompt.setAttribute("lang", "en");
-      prompt.textContent = o["표제어"];
+      prompt.textContent = it.hw;
       $("sInputLabel").textContent = "떠올린 뜻을 적어 보세요(선택, 채점하지 않음)";
-      $("hintBtn").classList.add("hidden");
-    } else {
+    } else if (Q.dir === "ko-en") {
       prompt.className = "card-prompt ko"; prompt.removeAttribute("lang");
-      prompt.textContent = maskAnswer(o["뜻"], o["표제어"]);
+      prompt.textContent = maskAnswer(o["뜻"], it.hw);
       $("sInputLabel").textContent = "영어 표제어를 입력하세요(표기 비교, 평가는 직접)";
       $("hintBtn").classList.remove("hidden");
+    } else {
+      const k = KIND[Q.kind], n = answerForms(it, Q.kind).length;
+      prompt.className = "card-prompt"; prompt.setAttribute("lang", "en");
+      prompt.append(el("div", { text: it.hw }),
+        el("div", { class: "small muted", lang: "ko", style: "font-size:15px;font-weight:500" }, k.ask + (Q.kind === "deriv" || Q.kind === "syn" ? " (" + n + "개)" : "")));
+      if (Q.kind === "syn") prompt.append(el("div", { class: "pre small", lang: "ko", style: "font-size:15px;font-weight:400;text-align:left" }, "교재 뜻: " + o["뜻"]));
+      $("sInputLabel").textContent = Q.kind === "prefix" || Q.kind === "suffix"
+        ? "접사를 적고(예: re-, -ment) 뜻을 떠올리세요(접사 표기만 비교)"
+        : "떠올린 단어를 쉼표로 나눠 적고 각각의 뜻을 떠올리세요(단어 표기만 비교)";
     }
     $("sHint").textContent = "";
     $("sAnswer").classList.add("hidden");
     $("sGrades").classList.add("hidden");
     $("revealBtn").classList.remove("hidden");
-    if (Q.dir === "ko-en") input.focus();
+    if (Q.dir !== "en-ko") input.focus();
   }
 
   function giveHint() {
     if (!Q.cur || Q.revealed) return;
-    const hw = Q.cur.row["표제어"];
+    const hw = Q.cur.hw;
     Q.hinted = Math.min(hw.length, Q.hinted + 1);
     $("sHint").textContent = "힌트: " + hw.slice(0, Q.hinted) + "… (" + hw.length + "자)";
+  }
+
+  function relationList(it, h) {
+    return el("ul", null, it.row[h].split("\n").filter(Boolean).map((line) => relatedLine(line, [], LINKED.indexOf(h) >= 0)));
   }
 
   function reveal() {
@@ -732,30 +785,43 @@ th:first-child, td:first-child { text-align: left; }
     const ans = $("sAnswer");
     clear(ans);
     if (Q.dir === "ko-en") {
-      ans.append(el("div", { class: "card-prompt", lang: "en", text: o["표제어"] }));
+      ans.append(el("div", { class: "card-prompt", lang: "en", text: it.hw }));
       if (typed) {
-        Q.typedOk = canon(typed) === canon(o["표제어"]);
+        Q.typedOk = canon(typed) === canon(it.hw);
         ans.append(el("p", { class: Q.typedOk ? "ok" : "bad", text: (Q.typedOk ? "표기 일치: " : "표기 다름: ") + typed }));
       }
       ans.append(el("div", { class: "pre", text: o["뜻"] }));
-    } else {
+    } else if (Q.dir === "en-ko") {
       if (typed) ans.append(el("p", { class: "small muted", text: "내 답: " + typed }));
       ans.append(el("div", { class: "pre", style: "font-size:18px", text: o["뜻"] }));
-    }
-    const more = el("details", { style: "margin-top:8px" }, el("summary", { style: "padding:6px 0" }, "관련어·용법 보기"));
-    more.addEventListener("toggle", () => {
-      if (more.open && more.children.length === 1) {
-        const b = detailBody(it, []);
-        b.removeChild(b.lastChild); b.removeChild(b.lastChild);
-        more.append(b);
+    } else {
+      const k = KIND[Q.kind], forms = answerForms(it, Q.kind);
+      if (typed) {
+        const isAffix = Q.kind === "prefix" || Q.kind === "suffix";
+        const canonF = isAffix ? affixCanon : canon;
+        const want = new Set(forms.map(canonF));
+        const got = typed.split(/[,，、;\n]+/).map((x) => x.trim()).filter(Boolean);
+        const hits = got.filter((x) => want.has(canonF(x)));
+        Q.typedOk = hits.length > 0 && hits.length === want.size;
+        ans.append(el("p", { class: Q.typedOk ? "ok" : "bad", text: "표기 일치 " + new Set(hits.map(canonF)).size + " / " + want.size + (got.length > hits.length ? " · 목록에 없는 답: " + got.filter((x) => !want.has(canonF(x))).join(", ") : "") }));
       }
-    });
-    if (RELATED.some((h) => o[h])) ans.append(more);
+      ans.append(el("h3", { class: "small muted", style: "margin:4px 0", text: k.col }), relationList(it, k.col));
+      ans.append(el("p", { class: "small muted", text: "교재 뜻: " + o["뜻"].replace(/\n/g, " / ") }));
+    }
+    const others = RELATED.filter((h) => o[h] && !(KIND[Q.kind] && KIND[Q.kind].col === h));
+    if (others.length) {
+      const more = el("details", { style: "margin-top:8px" }, el("summary", { style: "padding:6px 0" }, "접두사·접미사·파생어·동의어 보기"));
+      more.addEventListener("toggle", () => {
+        if (more.open && more.children.length === 1) others.forEach((h) => more.append(el("h3", { class: "small muted", style: "margin:8px 0 2px", text: h }), relationList(it, h)));
+      });
+      ans.append(more);
+    }
     ans.classList.remove("hidden");
     $("revealBtn").classList.add("hidden");
     const g = $("sGrades");
     clear(g);
-    const now = Date.now(), card = S.cards.get(it.id) || newCard(it.id);
+    const id = cardId(it, Q.kind);
+    const now = Date.now(), card = S.cards.get(id) || newCard(id);
     [[1, "다시"], [2, "어려움"], [3, "알맞음"], [4, "쉬움"]].forEach(([grade, label]) => {
       const nx = schedule(card, grade, now);
       g.append(el("button", { type: "button", class: "g" + grade, onclick: () => rate(grade) }, label, el("small", { text: fmtIvl(nx, now) + " (" + grade + ")" })));
@@ -765,17 +831,17 @@ th:first-child, td:first-child { text-align: left; }
 
   async function rate(grade) {
     if (!Q.cur || !Q.revealed) return;
-    const it = Q.cur, now = Date.now();
-    const before = S.cards.get(it.id) || newCard(it.id);
+    const it = Q.cur, kind = Q.kind, id = cardId(it, kind), now = Date.now();
+    const before = S.cards.get(id) || newCard(id);
     const after = schedule(before, grade, now);
-    after.id = it.id;
-    const entry = { t: now, id: it.id, g: grade, d: Q.dir, i0: before.ivl, i1: after.ivl, ms: now - Q.shownAt, c: Q.typedOk, h: Q.hinted };
-    S.cards.set(it.id, after);
+    after.id = id;
+    const entry = { t: now, id, g: grade, d: Q.dir, i0: before.ivl, i1: after.ivl, ms: now - Q.shownAt, c: Q.typedOk, h: Q.hinted };
+    S.cards.set(id, after);
     S.log.push(entry);
     store.saveReview(after, entry).catch((e) => { $("dataStatus").textContent = "기록 저장 실패: " + e.message; });
     Q.done += 1;
     if (grade === 1) Q.again += 1;
-    if (after.ivl === 0) Q.queue.splice(Math.min(Q.queue.length, grade === 1 ? 3 : 6), 0, it);
+    if (after.ivl === 0) Q.queue.splice(Math.min(Q.queue.length, grade === 1 ? 3 : 6), 0, { it, kind });
     updateBackupBanner();
     nextCard();
   }
@@ -785,7 +851,7 @@ th:first-child, td:first-child { text-align: left; }
     $("studySetup").classList.remove("hidden");
     const done = $("studyDone");
     clear(done);
-    done.append(el("p", { style: "margin:0", text: "평가 " + Q.done + "회 · '다시' " + Q.again + "회. 다시 익히는 단어는 몇 분 뒤 복습 대상이 됩니다." }));
+    done.append(el("p", { style: "margin:0", text: "평가 " + Q.done + "회 · '다시' " + Q.again + "회. 다시 익히는 카드는 몇 분 뒤 복습 대상이 됩니다." }));
     done.classList.toggle("hidden", Q.done === 0);
     Q.cur = null; Q.queue = [];
     refresh(false);
@@ -796,14 +862,22 @@ th:first-child, td:first-child { text-align: left; }
     const now = Date.now(), today = startOfDay(now);
     let learned = 0, due = 0;
     const ids = new Set(S.items.map((it) => it.id));
-    S.cards.forEach((c) => { if (ids.has(c.id) && isLearned(c)) { learned++; if (c.due <= now) due++; } });
+    const byKind = {};
+    S.cards.forEach((c) => {
+      if (!ids.has(baseId(c.id)) || !isLearned(c)) return;
+      const k = kindOf(c.id);
+      if (k === "meaning") learned++; else byKind[k] = (byKind[k] || 0) + 1;
+      if (c.due <= now) due++;
+    });
     const todayLog = S.log.filter((e) => e.t >= today);
     const monthLog = S.log.filter((e) => e.t >= addDays(now, -29));
     const notAgain = monthLog.filter((e) => e.g > 1).length;
     const stats = $("stats"); clear(stats);
-    [["학습한 단어", fmtN(learned) + " / " + fmtN(S.items.length)], ["지금 복습할 단어", fmtN(due)],
-     ["오늘 평가 · 새 단어", fmtN(todayLog.length) + " · " + fmtN(newToday(now))],
+    const kindTotal = (k) => S.items.filter((it) => it.kinds.indexOf(k) >= 0).length;
+    [["뜻을 학습한 단어", fmtN(learned) + " / " + fmtN(S.items.length)], ["지금 복습할 카드", fmtN(due)],
+     ["오늘 평가 · 새 카드", fmtN(todayLog.length) + " · " + fmtN(newToday(now))],
      ["30일 '다시' 외 비율", monthLog.length ? Math.round(notAgain / monthLog.length * 100) + "% (" + fmtN(monthLog.length) + "회)" : "–"]]
+      .concat(KINDS.map((x) => [x.label + " 카드", fmtN(byKind[x.k] || 0) + " / " + fmtN(kindTotal(x.k))]))
       .forEach(([k, v]) => stats.append(el("div", { class: "stat" }, el("span", { class: "small muted", text: k }), el("b", { text: v }))));
 
     const rows = [];
@@ -815,7 +889,7 @@ th:first-child, td:first-child { text-align: left; }
       rows.push([fmtDate(s).slice(5), L.length, fresh, L.filter((x) => x.g === 1).length]);
     }
     const daily = $("daily"); clear(daily);
-    daily.append(el("table", null, el("thead", null, el("tr", null, ["날짜", "평가", "새 단어", "다시"].map((h) => el("th", { text: h })))),
+    daily.append(el("table", null, el("thead", null, el("tr", null, ["날짜", "평가", "새 카드", "다시"].map((h) => el("th", { text: h })))),
       el("tbody", null, rows.map((r) => el("tr", null, r.map((v) => el("td", { text: String(v) })))))));
 
     const byDay = new Map();
@@ -838,7 +912,7 @@ th:first-child, td:first-child { text-align: left; }
     $("csvInfo").textContent = (m.name || "vocabulary.csv") + " · " + fmtN(S.items.length) + "개 · " +
       (m.size ? fmtN(m.size) + "바이트 · " : "") + (m.source === "server" ? "같은 폴더에서 읽음" : "이 기기에 보관한 사본") +
       (m.loadedAt ? " · " + fmtDate(m.loadedAt) : "") + (m.sha ? " · SHA-256 " + m.sha.slice(0, 12) + "…" : "");
-    const orphan = Array.from(S.cards.keys()).filter((id) => !ids.has(id)).length;
+    const orphan = new Set(Array.from(S.cards.keys()).map(baseId).filter((id) => !ids.has(id))).size;
     $("storageInfo").textContent = (store.db ? "IndexedDB 저장 사용" : "저장소를 쓸 수 없어 이 탭을 닫으면 기록이 사라집니다(개인 정보 보호 모드일 수 있음)") +
       (S.persisted === true ? " · 영구 저장 허용됨" : S.persisted === false ? " · 영구 저장 미허용" : "") +
       " · 평가 기록 " + fmtN(S.log.length) + "건" + (orphan ? " · 현재 CSV에 없는 단어 기록 " + orphan + "개 보존" : "") +
@@ -941,11 +1015,16 @@ th:first-child, td:first-child { text-align: left; }
     showTab(S.tab);
   }
 
-  async function tryServer() {
+  // 이전 형식(14열)인지: "영어 표제어" 열이 없고 "표제어" 열이 있다.
+  const isLegacy = (text) => { const head = text.slice(0, 400).split("\n")[0]; return head.indexOf("영어 표제어") < 0 && head.indexOf("표제어") >= 0; };
+
+  async function tryServer(cached) {
     try {
       const res = await fetch("vocabulary.csv", { cache: "no-cache" });
       if (!res.ok) return false;
       const text = await res.text();
+      // 같은 폴더의 CSV가 이전 형식이고 직접 고른 새 형식 CSV가 있으면 고른 파일을 쓴다.
+      if (cached && cached.text && isLegacy(text) && !isLegacy(cached.text)) return false;
       await useCSV(text, { name: "vocabulary.csv", size: new TextEncoder().encode(text).length, loadedAt: Date.now(), source: "server" }, false);
       return true;
     } catch (e) { return false; }
@@ -979,7 +1058,7 @@ th:first-child, td:first-child { text-align: left; }
     $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.target.blur(); } });
     ["scope", "fDay", "fDeck", "fPos", "fState"].forEach((id) => $(id).addEventListener("change", () => { readFilters(); refresh(true); }));
     $("resetFilters").addEventListener("click", () => {
-      $("q").value = ""; $("scope").value = "all"; ["fDay", "fDeck", "fPos", "fState"].forEach((id) => { $(id).value = ""; });
+      $("q").value = ""; $("scope").value = "hw"; ["fDay", "fDeck", "fPos", "fState"].forEach((id) => { $(id).value = ""; });
       readFilters(); refresh(true);
     });
     $("expandAll").addEventListener("click", () => document.querySelectorAll("#list details").forEach((d) => { d.open = true; }));
@@ -989,8 +1068,9 @@ th:first-child, td:first-child { text-align: left; }
     $("pageSel").addEventListener("change", (e) => goPage(Number(e.target.value)));
 
     $("sDir").value = S.settings.dir;
+    if ($("sDir").value !== S.settings.dir) { $("sDir").value = "en-ko"; S.settings.dir = "en-ko"; }
     $("sNew").value = S.settings.newPerDay;
-    $("sDir").addEventListener("change", (e) => { S.settings.dir = e.target.value; saveSettings(); });
+    $("sDir").addEventListener("change", (e) => { S.settings.dir = e.target.value; saveSettings(); updateStudyCounts(); });
     $("sNew").addEventListener("change", (e) => {
       const v = Math.max(0, Math.min(500, parseInt(e.target.value, 10) || 0));
       e.target.value = v; S.settings.newPerDay = v; saveSettings(); updateStudyCounts();
@@ -1009,7 +1089,7 @@ th:first-child, td:first-child { text-align: left; }
 
     $("csvFile").addEventListener("change", (e) => onPickCSV(e.target));
     $("csvFile2").addEventListener("change", (e) => onPickCSV(e.target));
-    $("retryFetch").addEventListener("click", async () => { if (!(await tryServer())) $("loadError").textContent = "같은 폴더에서 vocabulary.csv를 찾지 못했습니다. 파일을 직접 선택하세요."; });
+    $("retryFetch").addEventListener("click", async () => { if (!(await tryServer(null))) $("loadError").textContent = "같은 폴더에서 vocabulary.csv를 찾지 못했습니다. 파일을 직접 선택하세요."; });
     $("exportBtn").addEventListener("click", exportHistory);
     $("importFile").addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) importHistory(f); });
     $("resetBtn").addEventListener("click", resetHistory);
@@ -1027,9 +1107,9 @@ th:first-child, td:first-child { text-align: left; }
     try { if (navigator.storage && navigator.storage.persist) S.persisted = await navigator.storage.persist(); } catch (e) { /* 선택 기능 */ }
     bind();
     updateBackupBanner();
-    if (await tryServer()) return;
     let cached = null;
     try { cached = await store.get("csv"); } catch (e) { cached = null; }
+    if (await tryServer(cached)) return;
     if (cached && cached.text) {
       try { await useCSV(cached.text, { name: cached.name, size: cached.size, loadedAt: cached.loadedAt, sha: cached.sha, source: "file" }, false); return; }
       catch (e) { showLoader("보관한 CSV를 읽지 못했습니다: " + e.message); return; }
@@ -1038,7 +1118,7 @@ th:first-child, td:first-child { text-align: left; }
   }
 
   // 테스트에서 순수 함수를 확인할 수 있게 노출한다(데이터는 포함하지 않음).
-  window.__vocab = { parseCSV, buildItems, schedule, norm, canon, maskAnswer, state: S };
+  window.__vocab = { parseCSV, buildItems, schedule, norm, canon, maskAnswer, cardId, baseId, kindsFor, answerForms, state: S };
   init();
 })();
 </script>

@@ -33,10 +33,12 @@ jobs:
       - name: Check the page carries no data
         run: python -m unittest discover -s tests -p test_study_html.py
       - name: Stage the page only
+        # Same page at / and at /vocabulary/study.html (the address learners already use).
         run: |
-          mkdir _site
+          mkdir -p _site/vocabulary
           cp vocabulary/study.html _site/index.html
-          test "$(find _site -type f | wc -l)" -eq 1
+          cp vocabulary/study.html _site/vocabulary/study.html
+          test "$(find _site -type f | wc -l)" -eq 2
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
