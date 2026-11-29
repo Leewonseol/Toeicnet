@@ -1,5 +1,6 @@
-# Publishes vocabulary/study.html alone to GitHub Pages. The page holds no vocabulary data:
-# each learner selects vocabulary.csv from the private repository on their own device.
+# Publishes vocabulary/study.html and vocabulary/vocabulary.csv to GitHub Pages (owner request, 2026-11-29).
+# The page fetches vocabulary.csv from its own folder, so the CSV sits next to both copies of the page.
+# The CSV holds 해커스 Korean glosses and is public at these addresses.
 name: Study page
 
 on:
@@ -7,6 +8,7 @@ on:
     branches: [main]
     paths:
       - vocabulary/study.html
+      - vocabulary/vocabulary.csv
       - .github/workflows/study-page.yml
   workflow_dispatch:
 
@@ -30,15 +32,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check the page carries no data
+      - name: Check the page
         run: python -m unittest discover -s tests -p test_study_html.py
-      - name: Stage the page only
-        # Same page at / and at /vocabulary/study.html (the address learners already use).
+      - name: Stage the page and the CSV
+        # Same page at / and at /vocabulary/study.html (the address learners already use), each with the CSV beside it.
         run: |
           mkdir -p _site/vocabulary
           cp vocabulary/study.html _site/index.html
+          cp vocabulary/vocabulary.csv _site/vocabulary.csv
           cp vocabulary/study.html _site/vocabulary/study.html
-          test "$(find _site -type f | wc -l)" -eq 2
+          cp vocabulary/vocabulary.csv _site/vocabulary/vocabulary.csv
+          test "$(find _site -type f | wc -l)" -eq 4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
