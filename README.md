@@ -1,6 +1,6 @@
 # Toeicnet 학습 자료
 
-**▶ `vocabulary/vocabulary.csv`** — 해커스 토익 보카 DAY 01–30 표제어 5,078개(본 단어 1,241 포함)를 한 파일에 정리한 학습용 표. 각 표제어의 **뜻 · 접두사 · 접미사 · 파생어 · 동의어**를 한 행에서 볼 수 있고, 파생어와 동의어마다 뜻을 함께 적었다. Excel에서 열면 된다. 열 설명은 [vocabulary/README.md](vocabulary/README.md). 합성어·어근·공통 어원·유의어·사용 용법을 포함한 전체 표는 `vocabulary/internal/vocabulary_full.csv`. 교재 뜻이 들어 있어 저장소는 공개로 두고 두 파일은 커밋하지 않는다(`.gitignore`, 소유자 결정 2026-11-29).
+**▶ [vocabulary/vocabulary.csv](vocabulary/vocabulary.csv)** — 해커스 토익 보카 DAY 01–30 표제어 5,078개(본 단어 1,241 포함)를 한 파일에 정리한 학습용 표. 각 표제어의 **뜻 · 접두사 · 접미사 · 파생어 · 동의어**를 한 행에서 볼 수 있고, 파생어와 동의어마다 뜻을 함께 적었다. Excel에서 열면 된다. 열 설명은 [vocabulary/README.md](vocabulary/README.md). 합성어·어근·공통 어원·유의어·사용 용법을 포함한 전체 표는 `vocabulary/internal/vocabulary_full.csv`. `vocabulary_full.csv`는 올리지 않았다(`.gitignore`). 9열 `vocabulary.csv`는 소유자 요청(2026-11-29)으로 공개 저장소에 올렸다. 교재 뜻이 들어 있고 공개 배포 허락은 확인되지 않았다.
 
 | 함께 쓰는 자료 | 위치 |
 | --- | --- |

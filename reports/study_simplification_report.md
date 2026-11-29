@@ -13,7 +13,7 @@
 | `scripts/simplify_vocabulary_csv.py` | 전체 표와 검토 파일로 학습용 CSV를 만든다 |
 | `vocabulary/study.html` | 검색 범위 6개, 상세 화면 6개 항목, 인출 유형 6개 |
 
-배포: 저장소가 공개 상태라(2026-11-29 GitHub API 확인) 교재 뜻이 든 위 CSV 3개는 커밋하지 않고 소유자에게만 전달했다. AGENTS.md는 교재 뜻을 비공개 저장소에만 두도록 정한다. 소유자가 저장소를 공개로 두고 이미 공개된 파일을 지우기로 해(2026-11-29), 이전 14열 `vocabulary/vocabulary.csv`를 저장소에서 지우고 `internal/days/*/headwords.csv` 30개에서 `korean_textbook` 열을 뺐다. `rebuild_export.py`도 공개 폴더에는 이 열을 쓰지 않는다. 앞의 세 CSV는 `.gitignore`에 올렸다. 지운 내용은 이전 커밋과 이전 브랜치에 남아 있다.
+배포: 저장소가 공개 상태라(2026-11-29 GitHub API 확인) 교재 뜻이 든 위 CSV 3개는 일단 커밋하지 않고 소유자에게 전달했다. AGENTS.md는 교재 뜻을 비공개 저장소에만 두도록 정한다. 소유자가 저장소를 공개로 두기로 했고(2026-11-29), `internal/days/*/headwords.csv` 30개에서 `korean_textbook` 열을 뺐다. `rebuild_export.py`도 공개 폴더에는 이 열을 쓰지 않는다. `vocabulary_full.csv`와 `study_relation_review.csv`는 `.gitignore`에 올렸다. 그 뒤 소유자가 9열 `vocabulary.csv`를 공개 저장소에 올리라고 요청해 올렸다. 해커스의 공개 배포 허락은 확인되지 않았다.
 
 다시 만들 때: `build_vocabulary_csv.py` → `review_study_relations.py --oewn … --kaikki-dir …` → `simplify_vocabulary_csv.py`.
 
