@@ -291,8 +291,10 @@ def main():
     # Repository tables, split by textbook DAY so each file renders as a table on GitHub. By
     # the owner's decision of 2026-11-27 they include the textbook Korean glosses (private repo).
     if args.public.exists():
-        for child in args.public.iterdir():  # keep files written by build_vocabulary_csv.py
-            if child.name != "vocabulary_coverage.csv":
+        # keep files written by build_vocabulary_csv.py and review_study_relations.py
+        keep = {"vocabulary_coverage.csv", "vocabulary_full.csv", "study_relation_review.csv"}
+        for child in args.public.iterdir():
+            if child.name not in keep:
                 shutil.rmtree(child) if child.is_dir() else child.unlink()
     collig = list(colligation_candidates())
     for name in ("morphology/prefixes", "morphology/suffixes", "morphology/roots", "etymology/shared_origins"):

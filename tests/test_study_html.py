@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "vocabulary/study.html"
 CSV_PATH = ROOT / "vocabulary/vocabulary.csv"
-BUILDER = ROOT / "scripts/build_vocabulary_csv.py"
+BUILDER = ROOT / "scripts/simplify_vocabulary_csv.py"
 WORKFLOW = ROOT / ".github/workflows/study-page.yml"
 
 
@@ -18,7 +18,7 @@ def builder_header():
     for node in ast.parse(BUILDER.read_text(encoding="utf-8")).body:
         if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "HEADER" for t in node.targets):
             return ast.literal_eval(node.value)
-    raise AssertionError("HEADER not found in build_vocabulary_csv.py")
+    raise AssertionError("HEADER not found in simplify_vocabulary_csv.py")
 
 
 class StudyPageTest(unittest.TestCase):
@@ -32,6 +32,16 @@ class StudyPageTest(unittest.TestCase):
         self.assertEqual(json.loads(match.group(1)), builder_header())
         self.assertIn('fetch("vocabulary.csv"', self.html)
 
+    def test_page_offers_only_the_study_fields(self):
+        scopes = re.search(r"const SCOPES = (.*);", self.html).group(1)
+        related = json.loads(re.search(r"const RELATED = (\[[^\]]*\]);", self.html).group(1))
+        self.assertEqual(related, ["접두사", "접미사", "파생어", "동의어"])
+        self.assertIn('[["hw", "영어 표제어"], ["ko", "한국어 뜻"]]', scopes)
+        options = re.findall(r'<option value="([^"]+)">', re.search(r'<select id="sDir">(.*?)</select>', self.html, re.S).group(1))
+        self.assertEqual(options, ["en-ko", "ko-en", "prefix", "suffix", "deriv", "syn", "mix"])
+        for removed in ("합성어", "어근", "공통 어원", "유의어", "사용 용법", "관련어 전체", "전체 항목"):
+            self.assertNotIn(removed, self.html)
+
     def test_page_keeps_data_and_credentials_out(self):
         self.assertLess(len(self.html.encode("utf-8")), 120_000)
         for marker in ("ghp_", "github_pat_", "gho_", "Authorization", "access_token", "?token=",
@@ -43,7 +53,7 @@ class StudyPageTest(unittest.TestCase):
         self.assertIn("connect-src 'self'", csp.group(1))
         self.assertNotIn("innerHTML", self.html)
 
-    @unittest.skipUnless(CSV_PATH.exists(), "vocabulary.csv not built")
+    @unittest.skipUnless(CSV_PATH.exists(), "vocabulary.csv not present")
     def test_page_embeds_no_textbook_meanings(self):
         with CSV_PATH.open(encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.DictReader(stream))
@@ -54,7 +64,8 @@ class StudyPageTest(unittest.TestCase):
         lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
         text = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
         copies = re.findall(r"^\s*cp\s+(\S+)\s+(\S+)\s*$", text, re.M)
-        self.assertEqual(copies, [("vocabulary/study.html", "_site/index.html")])
+        self.assertEqual(copies, [("vocabulary/study.html", "_site/index.html"),
+                                  ("vocabulary/study.html", "_site/vocabulary/study.html")])
         self.assertIn("path: _site", text)
         self.assertNotRegex(text, r"vocabulary\.csv|vocabulary/\*|cp -r|rsync")
 

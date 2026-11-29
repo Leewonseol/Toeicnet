@@ -1,6 +1,6 @@
 # Toeicnet 학습 자료
 
-**▶ [vocabulary/vocabulary.csv](vocabulary/vocabulary.csv)** — 해커스 토익 보카 DAY 01–30 표제어 5,078개(본 단어 1,241 포함)를 한 파일에 정리한 학습용 표. 각 표제어의 **뜻 · 파생어 · 합성어 · 접두사 · 접미사 · 어근 · 공통 어원 · 동의어 · 유의어 · 사용 용법**을 한 행에서 볼 수 있고, 관련어와 표현마다 뜻을 함께 적었다. Excel에서 열면 된다. 열 설명은 [vocabulary/README.md](vocabulary/README.md).
+**▶ [vocabulary/vocabulary.csv](vocabulary/vocabulary.csv)** — 해커스 토익 보카 DAY 01–30 표제어 5,078개(본 단어 1,241 포함)를 한 파일에 정리한 학습용 표. 각 표제어의 **뜻 · 접두사 · 접미사 · 파생어 · 동의어**를 한 행에서 볼 수 있고, 파생어와 동의어마다 뜻을 함께 적었다. Excel에서 열면 된다. 열 설명은 [vocabulary/README.md](vocabulary/README.md). 합성어·어근·공통 어원·유의어·사용 용법을 포함한 전체 표는 `vocabulary/internal/vocabulary_full.csv`. 교재 뜻이 들어 있어 저장소가 공개인 동안에는 두 파일을 커밋하지 않는다(저장소에는 이전 14열 `vocabulary.csv`가 남아 있다).
 
 | 함께 쓰는 자료 | 위치 |
 | --- | --- |
@@ -8,9 +8,9 @@
 | Anki 카드 1,776장 | Drive [APKG](https://drive.google.com/file/d/1Zt33cPMJ3XDEyUwkNlfomW9VeViwQ_aa/view) · [덱별 TSV](https://drive.google.com/drive/folders/1Musi9p4IWJYA6yJqMf538BeHDey46zza) |
 | 보카바이블 PART 1–3 노트 | Drive [PART 1](https://drive.google.com/file/d/1IJY-y1h0BRzh3sIjRk4XAylEzhj7Gk2-/view) · [PART 2](https://drive.google.com/file/d/1VJm2o5uSFRlNuQHBRdayYTmfC6Mxnazv/view) · [PART 3](https://drive.google.com/file/d/1uekB3q0khuUJgq4XEPNkEUPLuPZOULpR/view) |
 | 전체 데이터베이스(SQLite·JSONL) | Drive [data/](https://drive.google.com/drive/folders/1EC0-NvM6nIwTJq06T21VHE_aDwZZ9sub) · [합치는 방법](https://drive.google.com/file/d/1nrQIeCG5OXU0ue1MKbFfu2bm-keYHtt_/view) |
-| 정확도·한계 | [재구축 보고서](reports/rebuild_v2_report.md) · [학습용 표 보고서](reports/vocabulary_csv_report.md) |
+| 정확도·한계 | [재구축 보고서](reports/rebuild_v2_report.md) · [학습용 표 보고서](reports/vocabulary_csv_report.md) · [간소화 보고서](reports/study_simplification_report.md) |
 
-분석용 표와 검토 대기열은 `vocabulary/internal/`에 있다. 다음 작업은 그 안의 검토 대기열에서 시작한다. 배치가 끝나면 `python scripts/rebuild_export.py && python scripts/build_vocabulary_csv.py`로 다시 만든다.
+분석용 표와 검토 대기열은 `vocabulary/internal/`에 있다. 다음 작업은 그 안의 검토 대기열에서 시작한다. 배치가 끝나면 `python scripts/rebuild_export.py && python scripts/build_vocabulary_csv.py`로 전체 표를 만들고, `review_study_relations.py`와 `simplify_vocabulary_csv.py`로 학습용 표를 다시 만든다.
 
 # 해커스 TOEIC VOCA × 보카바이블 B
 
