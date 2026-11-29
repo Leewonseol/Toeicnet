@@ -14,3 +14,7 @@ __pycache__/
 /notes/
 /exports/
 /reports/*.generated.md
+# 해커스 교재 뜻이 들어 있는 학습용 표: 저장소가 공개인 동안 커밋하지 않는다(소유자 결정 2026-11-29).
+/vocabulary/vocabulary.csv
+/vocabulary/internal/vocabulary_full.csv
+/vocabulary/internal/study_relation_review.csv

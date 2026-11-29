@@ -1,6 +1,6 @@
 # 학습용 어휘 표
 
-**[vocabulary.csv](vocabulary.csv)** 하나에 해커스 토익 보카 DAY 01–30의 표제어 5,078개가 있다(본 단어 1,241 · 기초 837 · 800점 2,040 · 900점 962, Anki 덱과 뒷단어 PDF 기준). 학습 대상은 영어 표제어, 교재 뜻, 접두사, 접미사, 파생어, 동의어뿐이다. Excel에서 바로 열 수 있다(UTF-8 BOM). 검색·필터·복습은 아래 [학습 페이지](#학습-페이지-studyhtml)에서 한다.
+**vocabulary.csv** 하나에 해커스 토익 보카 DAY 01–30의 표제어 5,078개가 있다(본 단어 1,241 · 기초 837 · 800점 2,040 · 900점 962, Anki 덱과 뒷단어 PDF 기준). 학습 대상은 영어 표제어, 교재 뜻, 접두사, 접미사, 파생어, 동의어뿐이다. 교재 뜻이 들어 있어 공개 저장소에는 없고(아래 참고), 소유자가 비공개로 보관한다. Excel에서 바로 열 수 있다(UTF-8 BOM). 검색·필터·복습은 아래 [학습 페이지](#학습-페이지-studyhtml)에서 한다.
 
 | 열 | 내용 |
 | --- | --- |
@@ -14,9 +14,9 @@
 
 모든 파생어·동의어는 `단어 — 뜻` 형식이며 셀 안에서 줄바꿈으로 구분한다. 관계가 없거나 확인되지 않은 칸은 비워 두었다. 판정 기준과 제외 내역은 [간소화 보고서](../reports/study_simplification_report.md)와 `internal/study_relation_review.csv`에 있다.
 
-합성어·어근·공통 어원·유의어·사용 용법은 학습 대상에서 뺐지만 지우지 않았다. 이전 14열 표는 `internal/vocabulary_full.csv`에 그대로 있다. 다시 만들 때는 `build_vocabulary_csv.py`(전체 표) → `review_study_relations.py`(검토 파일) → `simplify_vocabulary_csv.py`(학습용 표) 순서로 실행한다.
+합성어·어근·공통 어원·유의어·사용 용법은 학습 대상에서 뺐지만 지우지 않았다. 이전 14열 표는 소유자가 보관한 `internal/vocabulary_full.csv`에 그대로 있다(저장소에는 없음). 다시 만들 때는 `build_vocabulary_csv.py`(전체 표) → `review_study_relations.py`(검토 파일) → `simplify_vocabulary_csv.py`(학습용 표) 순서로 실행한다.
 
-`뜻`의 교재 원뜻과 파생어·동의어 줄의 교재 뜻은 해커스 저작물로, 개인 학습용으로만 둔 것이다(재배포 금지, 공개 데이터 라이선스에 포함되지 않음). 2026-11-29 현재 이 저장소는 공개 상태이므로, 이번에 만든 9열 `vocabulary.csv`와 `internal/vocabulary_full.csv`, `internal/study_relation_review.csv`는 저장소에 올리지 않고 소유자에게만 전달했다. 저장소에 남은 `vocabulary.csv`는 이전 14열 파일이며, 학습 페이지는 이 파일도 열 수 있다(학습 대상 열만 표시). 영어 정의·동의어의 출처 표시는 [SOURCES.md](../SOURCES.md)와 [LICENSES.md](../LICENSES.md)에 있다.
+`뜻`의 교재 원뜻과 파생어·동의어 줄의 교재 뜻은 해커스 저작물로, 개인 학습용으로만 둔 것이다(재배포 금지, 공개 데이터 라이선스에 포함되지 않음). 소유자 결정(2026-11-29)에 따라 저장소는 공개로 두고 교재 뜻이 든 파일은 올리지 않는다. `vocabulary.csv`, `internal/vocabulary_full.csv`, `internal/study_relation_review.csv`는 `.gitignore`에 올라 있고, `internal/days/*/headwords.csv`에서는 `korean_textbook` 열을 뺐다. 이전 커밋에는 그 내용이 남아 있다. 영어 정의·동의어의 출처 표시는 [SOURCES.md](../SOURCES.md)와 [LICENSES.md](../LICENSES.md)에 있다.
 
 ## 학습 페이지 (study.html)
 
@@ -37,7 +37,7 @@
 
 **iPhone·iPad (GitHub Pages).** `main`에 반영된 뒤 저장소 Settings › Pages › Source를 **GitHub Actions**로 정하면 `.github/workflows/study-page.yml`이 `study.html` 한 파일만 `https://leewonseol.github.io/Toeicnet/`과 `…/Toeicnet/vocabulary/study.html`에 게시한다. 이 주소는 공개이지만 데이터가 없는 빈 페이지다. 처음 열면 CSV를 고르는 화면이 나온다.
 
-1. GitHub에 로그인한 Safari에서 `vocabulary/vocabulary.csv`를 열고, 다운로드 버튼을 누르거나 Raw를 길게 눌러 '링크된 파일 다운로드'를 고른다(파일 앱 › 다운로드).
+1. 비공개로 보관한 `vocabulary.csv`를 파일 앱으로 가져온다(저장소에는 없다).
 2. 학습 페이지에서 'CSV 파일 선택'으로 그 파일을 고른다. CSV는 이 기기의 브라우저 저장소에만 보관되고 서버로 보내지 않는다(페이지의 CSP가 다른 출처로의 연결을 막는다).
 3. CSV가 바뀌면 기록 탭의 '다른 CSV 불러오기'로 다시 고른다.
 

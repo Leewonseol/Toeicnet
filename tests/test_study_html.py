@@ -60,6 +60,20 @@ class StudyPageTest(unittest.TestCase):
         leaked = [r["뜻"] for r in rows if len(r["뜻"]) >= 6 and r["뜻"] in self.html]
         self.assertEqual(leaked, [])
 
+    def test_repository_tracks_no_textbook_glosses(self):
+        """The repository is public: the glosses live only in files kept out of git."""
+        import subprocess
+        try:
+            tracked = subprocess.check_output(["git", "ls-files", "vocabulary"], cwd=ROOT, text=True).split("\n")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("not a git checkout")
+        self.assertNotIn("vocabulary/vocabulary.csv", tracked)
+        self.assertNotIn("vocabulary/internal/vocabulary_full.csv", tracked)
+        self.assertNotIn("vocabulary/internal/study_relation_review.csv", tracked)
+        for name in (n for n in tracked if n.endswith("/headwords.csv")):
+            with (ROOT / name).open(encoding="utf-8", newline="") as stream:
+                self.assertNotIn("korean_textbook", next(csv.reader(stream)), name)
+
     def test_workflow_publishes_only_the_page(self):
         lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
         text = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
