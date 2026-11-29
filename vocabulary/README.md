@@ -16,7 +16,7 @@
 
 합성어·어근·공통 어원·유의어·사용 용법은 학습 대상에서 뺐지만 지우지 않았다. 이전 14열 표는 소유자가 보관한 `internal/vocabulary_full.csv`에 그대로 있다(저장소에는 올리지 않음). 다시 만들 때는 `build_vocabulary_csv.py`(전체 표) → `review_study_relations.py`(검토 파일) → `simplify_vocabulary_csv.py`(학습용 표) 순서로 실행한다.
 
-`뜻`의 교재 원뜻과 파생어·동의어 줄의 교재 뜻은 해커스 저작물로, 개인 학습용으로만 둔 것이다(재배포 금지, 공개 데이터 라이선스에 포함되지 않음). 소유자 요청(2026-11-29)에 따라 저장소를 공개로 둔 채 9열 `vocabulary.csv`를 올렸다. 해커스에서 공개 배포를 허락받았는지는 저장소에서 확인되지 않았고, AGENTS.md는 교재 뜻을 비공개 저장소에만 두도록 정하고 있다(이 규칙은 고치지 않았다). `internal/vocabulary_full.csv`와 `internal/study_relation_review.csv`는 `.gitignore`에 올라 있어 올리지 않았고, `internal/days/*/headwords.csv`에서는 `korean_textbook` 열을 뺐다. 영어 정의·동의어의 출처 표시는 [SOURCES.md](../SOURCES.md)와 [LICENSES.md](../LICENSES.md)에 있다.
+`뜻`의 교재 원뜻과 파생어·동의어 줄의 교재 뜻은 해커스 저작물로, 개인 학습용으로만 둔 것이다(재배포 금지, 공개 데이터 라이선스에 포함되지 않음). 소유자 요청(2026-11-29)에 따라 저장소를 공개로 둔 채 9열 `vocabulary.csv`를 올렸다. 해커스에서 공개 배포를 허락받았는지는 저장소에서 확인되지 않았고, 교재 뜻을 비공개 저장소에만 두던 AGENTS.md는 소유자 요청으로 삭제했다. `internal/vocabulary_full.csv`와 `internal/study_relation_review.csv`는 `.gitignore`에 올라 있어 올리지 않았고, `internal/days/*/headwords.csv`에서는 `korean_textbook` 열을 뺐다. 영어 정의·동의어의 출처 표시는 [SOURCES.md](../SOURCES.md)와 [LICENSES.md](../LICENSES.md)에 있다.
 
 ## 학습 페이지 (study.html)
 
