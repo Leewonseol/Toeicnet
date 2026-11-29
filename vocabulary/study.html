@@ -184,14 +184,12 @@ th:first-child, td:first-child { text-align: left; }
 
   <section id="tab-study" class="hidden">
     <div id="studySetup" class="panel">
-      <p class="small muted" style="margin-top:0">보기 전에 답을 먼저 떠올리고(능동적 인출), 정답을 확인한 뒤 스스로 평가합니다. 평가에 따라 다음 복습일이 정해집니다(간격 반복). 뜻 카드(영어 → 뜻, 뜻 → 영어)와 접두사·접미사·파생어·동의어 카드는 복습 일정을 따로 둡니다.</p>
+      <p class="small muted" style="margin-top:0">보기 전에 답을 먼저 떠올리고(능동적 인출), 정답을 확인한 뒤 스스로 평가합니다. 평가에 따라 다음 복습일이 정해집니다(간격 반복). 영어 → 뜻과 뜻 → 영어는 한 카드의 복습 일정을 함께 씁니다. 연결망은 맞히는 학습이 아니라, 단어와 접사·파생어·동의어가 이어진 모양을 뜻과 함께 처음부터 모두 보여 주고 이전·다음으로 넘겨 봅니다(평가·복습 일정 없음).</p>
       <div class="grid">
         <div><label for="sScope">범위</label><select id="sScope"></select></div>
         <div><label for="sDir">인출 유형</label><select id="sDir">
           <option value="en-ko">영어 단어 → 뜻</option><option value="ko-en">뜻 → 영어 단어(입력)</option>
-          <option value="prefix">접두사와 뜻</option><option value="suffix">접미사와 뜻·기능</option>
-          <option value="deriv">파생어와 뜻</option><option value="syn">동의어와 뜻</option>
-          <option value="mix">섞기(모든 유형)</option></select></div>
+          <option value="net">연결망</option></select></div>
         <div><label for="sNew">하루 새 단어 수</label><input id="sNew" type="number" min="0" max="500" inputmode="numeric"></div>
         <div><label>&nbsp;</label><button id="startStudy" class="primary" type="button" style="width:100%">학습 시작</button></div>
       </div>
@@ -202,7 +200,8 @@ th:first-child, td:first-child { text-align: left; }
       <div id="sMeta" class="small" style="text-align:center"></div>
       <div id="sPrompt" class="card-prompt"></div>
       <div id="sHint" class="small muted" style="text-align:center"></div>
-      <div style="margin-top:10px"><label id="sInputLabel" for="sInput"></label>
+      <div id="sNet"></div>
+      <div id="sInputBox" style="margin-top:10px"><label id="sInputLabel" for="sInput"></label>
         <input id="sInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
       <div class="row" style="margin-top:8px">
         <button id="hintBtn" type="button">힌트(첫 글자)</button>
@@ -244,12 +243,12 @@ th:first-child, td:first-child { text-align: left; }
   const LEGACY = { "영어 표제어": "표제어" };
   const RELATED = ["접두사", "접미사", "파생어", "동의어"];
   const LINKED = ["파생어", "동의어"];
-  // 인출 유형. 뜻 카드의 id는 표제어 키 그대로(이전 기록과 같음), 관계 카드는 "키::유형"이다.
+  // 관계 열. 연결망 노드를 만들 때 쓴다.
+  // 카드는 뜻 카드 하나뿐이고 id는 표제어 키 그대로다(영어 → 뜻, 뜻 → 영어가 함께 씀). 연결망은 평가하지 않는다.
+  // 이전 판의 관계 카드("키::prefix" 등) 기록은 지우지 않고 보존하지만 학습 대상에는 넣지 않는다.
   const KINDS = [
-    { k: "prefix", col: "접두사", label: "접두사와 뜻", ask: "이 단어의 접두사와 그 뜻은?" },
-    { k: "suffix", col: "접미사", label: "접미사와 뜻·기능", ask: "이 단어의 접미사와 그 뜻·기능은?" },
-    { k: "deriv", col: "파생어", label: "파생어와 뜻", ask: "이 단어의 파생어와 각각의 뜻은?" },
-    { k: "syn", col: "동의어", label: "동의어와 뜻", ask: "이 뜻의 동의어와 각각의 뜻은?" },
+    { k: "prefix", col: "접두사" }, { k: "suffix", col: "접미사" },
+    { k: "deriv", col: "파생어" }, { k: "syn", col: "동의어" },
   ];
   const KIND = Object.fromEntries(KINDS.map((x) => [x.k, x]));
   const SCOPES = [["hw", "영어 표제어"], ["ko", "한국어 뜻"]].concat(RELATED.map((h) => ["f:" + h, h]));
@@ -462,7 +461,7 @@ th:first-child, td:first-child { text-align: left; }
   const fmtDate = (t) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   function newToday(now) {
     const s = startOfDay(now); let n = 0;
-    S.cards.forEach((c) => { if (c.first >= s) n++; });  // 뜻 카드와 관계 카드를 모두 센다
+    S.cards.forEach((c) => { if (c.first >= s) n++; });  // 이전 판의 관계 카드도 센다
     return n;
   }
 
@@ -509,8 +508,8 @@ th:first-child, td:first-child { text-align: left; }
     return it.decks.indexOf(deck) >= 0;
   }
 
-  // 단어의 카드: 뜻 카드와 관계 카드(있는 것만).
-  const wordCards = (it) => ["meaning"].concat(it.kinds).map((k) => S.cards.get(cardId(it, k))).filter(Boolean);
+  // 단어의 카드: 뜻 카드(있으면).
+  const wordCards = (it) => [S.cards.get(it.id)].filter(Boolean);
   function stateOk(it, state, now) {
     if (!state) return true;
     const cs = wordCards(it);
@@ -590,7 +589,7 @@ th:first-child, td:first-child { text-align: left; }
     const now = Date.now();
     const one = (c) => !isLearned(c) ? "아직 학습하지 않음" : "복습 " + c.reps + "회 · '다시' " + c.again + "회 · 다음 복습 " +
       (c.due <= now ? "지금" : c.ivl > 0 ? fmtDate(c.due) : "곧") + " · 간격 " + (c.ivl > 0 ? c.ivl + "일" : "익히는 중");
-    return ["뜻: " + one(S.cards.get(it.id))].concat(it.kinds.map((k) => KIND[k].label + ": " + one(S.cards.get(cardId(it, k))))).join("\n");
+    return "뜻: " + one(S.cards.get(it.id));
   }
 
   function searchFor(word) {
@@ -670,26 +669,23 @@ th:first-child, td:first-child { text-align: left; }
   }
 
   // ---------- 학습 ----------
-  // 과제 = { it, kind }. kind "meaning"은 영어 → 뜻 / 뜻 → 영어(카드 하나), 나머지는 KINDS의 관계 카드.
+  // 과제 = { it, kind }. kind는 "meaning"뿐이다(영어 → 뜻 / 뜻 → 영어가 카드 하나를 함께 씀).
   const Q = { queue: [], cur: null, kind: "meaning", dir: "en-ko", revealed: false, shownAt: 0, done: 0, again: 0, total: 0, typedOk: null, hinted: 0 };
+  // 연결망 보기: 범위 안에서 연결망이 있는 단어를 차례로 보여 준다. 평가·기록 없음.
+  const NV = { list: [], i: 0 };
 
   const cardId = (it, kind) => kind === "meaning" ? it.id : it.id + "::" + kind;
   const baseId = (id) => String(id).split("::")[0];
   const kindOf = (id) => { const i = String(id).indexOf("::"); return i < 0 ? "meaning" : String(id).slice(i + 2); };
-  function kindsFor(it, mode) {
-    if (mode === "en-ko" || mode === "ko-en") return ["meaning"];
-    if (KIND[mode]) return it.kinds.indexOf(mode) >= 0 ? [mode] : [];
-    return ["meaning"].concat(it.kinds);
-  }
 
   function studyScope() { return $("sScope").value === "all" ? S.items : S.filtered; }
 
   function buildQueue(scope, now) {
-    const mode = S.settings.dir, due = [], fresh = [];
-    scope.forEach((it) => kindsFor(it, mode).forEach((kind) => {
-      const c = S.cards.get(cardId(it, kind));
+    const due = [], fresh = [];
+    scope.forEach((it) => {
+      const kind = "meaning", c = S.cards.get(it.id);
       if (isLearned(c)) { if (c.due <= now) due.push({ it, kind, due: c.due }); } else fresh.push({ it, kind });
-    }));
+    });
     due.sort((a, b) => a.due - b.due);
     const left = Math.max(0, (S.settings.newPerDay | 0) - newToday(now));
     return { due, fresh: fresh.slice(0, left), freshTotal: fresh.length, left };
@@ -702,6 +698,12 @@ th:first-child, td:first-child { text-align: left; }
     sel.append(el("option", { value: "filtered", text: "찾아보기 결과 (" + fmtN(S.filtered.length) + "개)" }));
     sel.append(el("option", { value: "all", text: "전체 (" + fmtN(S.items.length) + "개)" }));
     sel.value = keep;
+    if (S.settings.dir === "net") {
+      const n = studyScope().filter(hasNet).length;
+      $("studyCounts").textContent = "[연결망] 범위 안에서 연결망이 있는 단어 " + fmtN(n) + "개 · 평가 없이 차례로 봅니다";
+      $("startStudy").disabled = !n;
+      return;
+    }
     const b = buildQueue(studyScope(), Date.now());
     const label = $("sDir").selectedOptions && $("sDir").selectedOptions[0] ? $("sDir").selectedOptions[0].textContent : "";
     $("studyCounts").textContent = "[" + label + "] 복습할 카드 " + fmtN(b.due.length) + "개 · 새 카드 " + fmtN(b.fresh.length) +
@@ -709,21 +711,55 @@ th:first-child, td:first-child { text-align: left; }
     $("startStudy").disabled = !(b.due.length + b.fresh.length);
   }
 
-  function startSession(items, forced) {
-    const now = Date.now();
-    let queue;
-    if (forced) {
-      queue = [];
-      items.forEach((it) => kindsFor(it, S.settings.dir).forEach((kind) => queue.push({ it, kind })));
-      if (!queue.length) items.forEach((it) => queue.push({ it, kind: "meaning" }));
-    } else { const b = buildQueue(items, now); queue = b.due.concat(b.fresh); }
-    if (!queue.length) return;
-    Object.assign(Q, { queue, cur: null, done: 0, again: 0, total: queue.length });
+  function openCard() {
     showTab("study");
     $("studySetup").classList.add("hidden");
     $("studyDone").classList.add("hidden");
     $("studyCard").classList.remove("hidden");
+  }
+
+  function startSession(items, forced) {
+    // 연결망: 연결망이 있는 단어만 차례로 본다. "이 단어 학습"에서 연결망이 없는 단어는 뜻 카드로 연다.
+    if (S.settings.dir === "net") {
+      const list = items.filter(hasNet);
+      if (list.length) { Object.assign(NV, { list, i: 0 }); Object.assign(Q, { queue: [], cur: null, done: 0, again: 0 }); openCard(); drawNetView(); return; }
+      if (!forced) return;
+    }
+    let queue;
+    if (forced) queue = items.map((it) => ({ it, kind: "meaning" }));
+    else { const b = buildQueue(items, Date.now()); queue = b.due.concat(b.fresh); }
+    if (!queue.length) return;
+    NV.list = [];
+    Object.assign(Q, { queue, cur: null, done: 0, again: 0, total: queue.length });
+    openCard();
     nextCard();
+  }
+
+  function drawNetView() {
+    const it = NV.list[NV.i], o = it.row;
+    $("sProgress").textContent = "연결망 " + (NV.i + 1) + " / " + NV.list.length;
+    const meta = $("sMeta"); clear(meta); badges(it).forEach((b) => meta.append(b));
+    meta.append(el("span", { class: "chip", text: "연결망" }));
+    const prompt = $("sPrompt");
+    prompt.className = "card-prompt"; prompt.setAttribute("lang", "en"); prompt.textContent = it.hw;
+    $("sHint").textContent = "";
+    ["sInputBox", "hintBtn", "revealBtn"].forEach((id) => $(id).classList.add("hidden"));
+    const net = $("sNet"); clear(net);
+    net.append(el("div", { class: "pre", style: "text-align:center;font-size:17px" }, o["뜻"]), netView(it));
+    const ans = $("sAnswer"); clear(ans);
+    RELATED.filter((h) => o[h]).forEach((h) => ans.append(el("h3", { class: "small muted", style: "margin:8px 0 2px", text: h }), relationList(it, h)));
+    ans.classList.toggle("hidden", !ans.firstChild);
+    const g = $("sGrades"); clear(g);
+    g.append(el("button", { type: "button", style: "grid-column:span 2", disabled: NV.i === 0, onclick: () => stepNet(-1) }, "◀ 이전"),
+      el("button", { type: "button", class: "primary", style: "grid-column:span 2", onclick: () => stepNet(1) }, NV.i < NV.list.length - 1 ? "다음 ▶" : "끝"));
+    g.classList.remove("hidden");
+  }
+  function stepNet(d) {
+    const i = NV.i + d;
+    if (i < 0) return;
+    if (i >= NV.list.length) { endSession(); return; }
+    NV.i = i; drawNetView();
+    $("studyCard").scrollIntoView({ block: "start" });
   }
 
   function maskAnswer(text, hw) {
@@ -742,7 +778,6 @@ th:first-child, td:first-child { text-align: left; }
     if (kind === "prefix" || kind === "suffix") return lines.map((l) => l.split(" : ")[0]).filter((x) => /^-|-$/.test(x));
     return lines.map((l) => l.split(" — ")[0]);
   }
-  const affixCanon = (s) => norm(s).replace(/[^a-z]/g, "");
 
   function nextCard() {
     const task = Q.queue.shift() || null;
@@ -751,42 +786,35 @@ th:first-child, td:first-child { text-align: left; }
     const it = Q.cur, o = it.row;
     Q.kind = task.kind;
     const setting = S.settings.dir;
-    Q.dir = Q.kind !== "meaning" ? Q.kind : setting === "ko-en" ? "ko-en" : setting === "en-ko" ? "en-ko" : (Math.random() < 0.5 ? "en-ko" : "ko-en");
+    Q.dir = setting === "ko-en" ? "ko-en" : "en-ko";
     Q.revealed = false; Q.typedOk = null; Q.hinted = 0; Q.shownAt = Date.now();
     $("sProgress").textContent = "남은 카드 " + (Q.queue.length + 1) + " · 완료 " + Q.done;
     const meta = $("sMeta"); clear(meta); badges(it).forEach((b) => meta.append(b));
     const c = S.cards.get(cardId(it, Q.kind));
-    meta.append(el("span", { class: "chip", text: Q.kind === "meaning" ? (Q.dir === "en-ko" ? "영어 → 뜻" : "뜻 → 영어") : KIND[Q.kind].label }));
+    meta.append(el("span", { class: "chip", text: Q.dir === "en-ko" ? "영어 → 뜻" : "뜻 → 영어" }));
     meta.append(el("span", { class: "chip", text: isLearned(c) ? "복습" : "새 카드" }));
     const prompt = $("sPrompt");
     clear(prompt);
     const input = $("sInput");
     input.value = "";
+    clear($("sNet"));
+    $("sInputBox").classList.remove("hidden");
     $("hintBtn").classList.add("hidden");
     if (Q.dir === "en-ko") {
       prompt.className = "card-prompt"; prompt.setAttribute("lang", "en");
       prompt.textContent = it.hw;
       $("sInputLabel").textContent = "떠올린 뜻을 적어 보세요(선택, 채점하지 않음)";
-    } else if (Q.dir === "ko-en") {
+    } else {
       prompt.className = "card-prompt ko"; prompt.removeAttribute("lang");
       prompt.textContent = maskAnswer(o["뜻"], it.hw);
       $("sInputLabel").textContent = "영어 표제어를 입력하세요(표기 비교, 평가는 직접)";
       $("hintBtn").classList.remove("hidden");
-    } else {
-      const k = KIND[Q.kind], n = answerForms(it, Q.kind).length;
-      prompt.className = "card-prompt"; prompt.setAttribute("lang", "en");
-      prompt.append(el("div", { text: it.hw }),
-        el("div", { class: "small muted", lang: "ko", style: "font-size:15px;font-weight:500" }, k.ask + (Q.kind === "deriv" || Q.kind === "syn" ? " (" + n + "개)" : "")));
-      if (Q.kind === "syn") prompt.append(el("div", { class: "pre small", lang: "ko", style: "font-size:15px;font-weight:400;text-align:left" }, "교재 뜻: " + o["뜻"]));
-      $("sInputLabel").textContent = Q.kind === "prefix" || Q.kind === "suffix"
-        ? "접사를 적고(예: re-, -ment) 뜻을 떠올리세요(접사 표기만 비교)"
-        : "떠올린 단어를 쉼표로 나눠 적고 각각의 뜻을 떠올리세요(단어 표기만 비교)";
     }
     $("sHint").textContent = "";
     $("sAnswer").classList.add("hidden");
     $("sGrades").classList.add("hidden");
     $("revealBtn").classList.remove("hidden");
-    if (Q.dir !== "en-ko") input.focus();
+    if (Q.dir === "ko-en") input.focus();
   }
 
   function giveHint() {
@@ -819,8 +847,14 @@ th:first-child, td:first-child { text-align: left; }
       }));
       affixesOf(it).forEach((a) => { if (!affix.has(a)) affix.set(a, []); affix.get(a).push(it); });
     });
-    NETX = { items: S.items, byHw, rev, affix };
+    NETX = { items: S.items, byHw, rev, affix, has: new Map() };
     return NETX;
+  }
+  // 연결망 카드는 연결된 노드가 하나 이상 있는 단어에만 만든다.
+  function hasNet(it) {
+    const X = netIndex();
+    if (!X.has.has(it.id)) X.has.set(it.id, netNodes(it).length > 0);
+    return X.has.get(it.id);
   }
   function netNodes(it) {
     const X = netIndex(), nodes = [], seen = new Set([it.n.hw]);
@@ -942,25 +976,11 @@ th:first-child, td:first-child { text-align: left; }
         ans.append(el("p", { class: Q.typedOk ? "ok" : "bad", text: (Q.typedOk ? "표기 일치: " : "표기 다름: ") + typed }));
       }
       ans.append(el("div", { class: "pre", text: o["뜻"] }));
-    } else if (Q.dir === "en-ko") {
+    } else {
       if (typed) ans.append(el("p", { class: "small muted", text: "내 답: " + typed }));
       ans.append(el("div", { class: "pre", style: "font-size:18px", text: o["뜻"] }));
-    } else {
-      const k = KIND[Q.kind], forms = answerForms(it, Q.kind);
-      if (typed) {
-        const isAffix = Q.kind === "prefix" || Q.kind === "suffix";
-        const canonF = isAffix ? affixCanon : canon;
-        const want = new Set(forms.map(canonF));
-        const got = typed.split(/[,，、;\n]+/).map((x) => x.trim()).filter(Boolean);
-        const hits = got.filter((x) => want.has(canonF(x)));
-        Q.typedOk = hits.length > 0 && hits.length === want.size;
-        ans.append(el("p", { class: Q.typedOk ? "ok" : "bad", text: "표기 일치 " + new Set(hits.map(canonF)).size + " / " + want.size + (got.length > hits.length ? " · 목록에 없는 답: " + got.filter((x) => !want.has(canonF(x))).join(", ") : "") }));
-      }
-      ans.append(el("h3", { class: "small muted", style: "margin:4px 0", text: k.col }), relationList(it, k.col));
-      ans.append(el("p", { class: "small muted", text: "교재 뜻: " + o["뜻"].replace(/\n/g, " / ") }));
     }
-    ans.append(netView(it));
-    const others = RELATED.filter((h) => o[h] && !(KIND[Q.kind] && KIND[Q.kind].col === h));
+    const others = RELATED.filter((h) => o[h]);
     if (others.length) {
       const more = el("details", { style: "margin-top:8px" }, el("summary", { style: "padding:6px 0" }, "접두사·접미사·파생어·동의어 보기"));
       more.addEventListener("toggle", () => {
@@ -1005,7 +1025,7 @@ th:first-child, td:first-child { text-align: left; }
     clear(done);
     done.append(el("p", { style: "margin:0", text: "평가 " + Q.done + "회 · '다시' " + Q.again + "회. 다시 익히는 카드는 몇 분 뒤 복습 대상이 됩니다." }));
     done.classList.toggle("hidden", Q.done === 0);
-    Q.cur = null; Q.queue = [];
+    Q.cur = null; Q.queue = []; NV.list = [];
     refresh(false);
   }
 
@@ -1014,22 +1034,20 @@ th:first-child, td:first-child { text-align: left; }
     const now = Date.now(), today = startOfDay(now);
     let learned = 0, due = 0;
     const ids = new Set(S.items.map((it) => it.id));
-    const byKind = {};
+    let legacy = 0;
     S.cards.forEach((c) => {
       if (!ids.has(baseId(c.id)) || !isLearned(c)) return;
-      const k = kindOf(c.id);
-      if (k === "meaning") learned++; else byKind[k] = (byKind[k] || 0) + 1;
+      if (kindOf(c.id) !== "meaning") { legacy++; return; }  // 이전 판의 관계 카드: 보존만 한다
+      learned++;
       if (c.due <= now) due++;
     });
     const todayLog = S.log.filter((e) => e.t >= today);
     const monthLog = S.log.filter((e) => e.t >= addDays(now, -29));
     const notAgain = monthLog.filter((e) => e.g > 1).length;
     const stats = $("stats"); clear(stats);
-    const kindTotal = (k) => S.items.filter((it) => it.kinds.indexOf(k) >= 0).length;
     [["뜻을 학습한 단어", fmtN(learned) + " / " + fmtN(S.items.length)], ["지금 복습할 카드", fmtN(due)],
      ["오늘 평가 · 새 카드", fmtN(todayLog.length) + " · " + fmtN(newToday(now))],
      ["30일 '다시' 외 비율", monthLog.length ? Math.round(notAgain / monthLog.length * 100) + "% (" + fmtN(monthLog.length) + "회)" : "–"]]
-      .concat(KINDS.map((x) => [x.label + " 카드", fmtN(byKind[x.k] || 0) + " / " + fmtN(kindTotal(x.k))]))
       .forEach(([k, v]) => stats.append(el("div", { class: "stat" }, el("span", { class: "small muted", text: k }), el("b", { text: v }))));
 
     const rows = [];
@@ -1068,6 +1086,7 @@ th:first-child, td:first-child { text-align: left; }
     $("storageInfo").textContent = (store.db ? "IndexedDB 저장 사용" : "저장소를 쓸 수 없어 이 탭을 닫으면 기록이 사라집니다(개인 정보 보호 모드일 수 있음)") +
       (S.persisted === true ? " · 영구 저장 허용됨" : S.persisted === false ? " · 영구 저장 미허용" : "") +
       " · 평가 기록 " + fmtN(S.log.length) + "건" + (orphan ? " · 현재 CSV에 없는 단어 기록 " + orphan + "개 보존" : "") +
+      (legacy ? " · 이전 판의 접두사·접미사·파생어·동의어 카드 기록 " + fmtN(legacy) + "개 보존(학습 대상 아님)" : "") +
       " · 마지막 내보내기 " + (S.lastExport ? fmtDate(S.lastExport) : "없음");
   }
 
@@ -1234,7 +1253,9 @@ th:first-child, td:first-child { text-align: left; }
     $("hintBtn").addEventListener("click", giveHint);
     $("sInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (!Q.revealed) { reveal(); e.target.blur(); } } });
     document.addEventListener("keydown", (e) => {
-      if (S.tab !== "study" || !Q.cur || e.target === $("sInput") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (S.tab !== "study" || e.target === $("sInput") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (NV.list.length && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); stepNet(e.key === "ArrowRight" ? 1 : -1); return; }
+      if (!Q.cur) return;
       if (!Q.revealed && (e.key === " " || e.key === "Enter")) { e.preventDefault(); reveal(); }
       else if (Q.revealed && "1234".indexOf(e.key) >= 0) { e.preventDefault(); rate(Number(e.key)); }
     });
@@ -1270,7 +1291,7 @@ th:first-child, td:first-child { text-align: left; }
   }
 
   // 테스트에서 순수 함수를 확인할 수 있게 노출한다(데이터는 포함하지 않음).
-  window.__vocab = { parseCSV, buildItems, schedule, norm, canon, maskAnswer, cardId, baseId, kindsFor, answerForms, netNodes, state: S };
+  window.__vocab = { parseCSV, buildItems, schedule, norm, canon, maskAnswer, cardId, baseId, answerForms, netNodes, hasNet, state: S };
   init();
 })();
 </script>

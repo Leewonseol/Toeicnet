@@ -38,7 +38,7 @@ class StudyPageTest(unittest.TestCase):
         self.assertEqual(related, ["접두사", "접미사", "파생어", "동의어"])
         self.assertIn('[["hw", "영어 표제어"], ["ko", "한국어 뜻"]]', scopes)
         options = re.findall(r'<option value="([^"]+)">', re.search(r'<select id="sDir">(.*?)</select>', self.html, re.S).group(1))
-        self.assertEqual(options, ["en-ko", "ko-en", "prefix", "suffix", "deriv", "syn", "mix"])
+        self.assertEqual(options, ["en-ko", "ko-en", "net"])
         for removed in ("합성어", "어근", "공통 어원", "유의어", "사용 용법", "관련어 전체", "전체 항목"):
             self.assertNotIn(removed, self.html)
 
