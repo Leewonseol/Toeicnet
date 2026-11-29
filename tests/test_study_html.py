@@ -73,14 +73,17 @@ class StudyPageTest(unittest.TestCase):
             with (ROOT / name).open(encoding="utf-8", newline="") as stream:
                 self.assertNotIn("korean_textbook", next(csv.reader(stream)), name)
 
-    def test_workflow_publishes_only_the_page(self):
+    def test_workflow_publishes_the_page_with_the_csv(self):
+        """Each copy of the page has vocabulary.csv in its folder; nothing else from the repository is published."""
         lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
         text = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
         copies = re.findall(r"^\s*cp\s+(\S+)\s+(\S+)\s*$", text, re.M)
         self.assertEqual(copies, [("vocabulary/study.html", "_site/index.html"),
-                                  ("vocabulary/study.html", "_site/vocabulary/study.html")])
+                                  ("vocabulary/vocabulary.csv", "_site/vocabulary.csv"),
+                                  ("vocabulary/study.html", "_site/vocabulary/study.html"),
+                                  ("vocabulary/vocabulary.csv", "_site/vocabulary/vocabulary.csv")])
         self.assertIn("path: _site", text)
-        self.assertNotRegex(text, r"vocabulary\.csv|vocabulary/\*|cp -r|rsync")
+        self.assertNotRegex(text, r"vocabulary/\*|internal|cp -r|rsync")
 
 
 if __name__ == "__main__":

@@ -103,6 +103,28 @@ th:first-child, td:first-child { text-align: left; }
 .bar > i { display: block; height: 100%; background: var(--accent); }
 .filebtn { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
 .filebtn input { position: absolute; inset: 0; opacity: 0; font-size: 100px; cursor: pointer; }
+.net { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.net h3 { margin: 4px 0; }
+.net svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
+.net .edge { stroke-width: 1.5; opacity: .55; }
+.net .edge.sub { stroke-dasharray: 3 3; stroke-width: 1; }
+.net .n rect { fill: var(--panel); stroke-width: 1.6; }
+.net .n text { font-size: 13px; font-weight: 600; fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+.net .n.miss rect { stroke-dasharray: 4 3; }
+.net .n.miss text { fill: var(--muted); font-weight: 500; }
+.net .n.sel rect { stroke-width: 3; }
+.net .n.center rect { fill: var(--accent); stroke: var(--accent); }
+.net .n.center text { fill: var(--accent-ink); font-size: 15px; font-weight: 700; }
+.net .n { cursor: pointer; }
+.t-affix { --c: #b35c00; } .t-same { --c: #b35c00; } .t-deriv { --c: #2459c9; } .t-syn { --c: #1f7a3d; } .t-rev { --c: #7a46c2; }
+@media (prefers-color-scheme: dark) { .t-affix, .t-same { --c: #f0a050; } .t-deriv { --c: #6f9bff; } .t-syn { --c: #67c587; } .t-rev { --c: #b993ff; } }
+.net .n rect { stroke: var(--c); } .net .edge { stroke: var(--c); }
+.net .n.t-same rect { fill: color-mix(in srgb, var(--c) 10%, var(--panel)); }
+.net .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); margin: 4px 0; }
+.net .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 2px solid var(--c); margin-right: 4px; vertical-align: -1px; }
+.net .legend .miss::before { border-style: dashed; border-color: var(--muted); }
+.net .info { background: var(--chip); border-radius: 10px; padding: 8px 10px; font-size: 14px; min-height: 20px; }
+.net .info b { font-size: 16px; }
 </style>
 </head>
 <body>
@@ -778,6 +800,135 @@ th:first-child, td:first-child { text-align: left; }
     return el("ul", null, it.row[h].split("\n").filter(Boolean).map((line) => relatedLine(line, [], LINKED.indexOf(h) >= 0)));
   }
 
+  // ---------- 연결망 ----------
+  // 노드: 표제어(가운데), 접사, 같은 접사를 가진 다른 표제어, 파생어, 동의어,
+  // 이 단어를 파생어·동의어 칸에 둔 다른 표제어(역방향). 단어장에 있는 단어는 실선, 없는 단어는 점선.
+  const NET_TYPE = { affix: "접사", same: "같은 접사 표제어", deriv: "파생어", syn: "동의어", rev: "이 단어를 가리키는 표제어" };
+  let NETX = null;
+  const relLines = (it, h) => it.row[h] ? it.row[h].split("\n").filter(Boolean) : [];
+  const affixesOf = (it) => ["prefix", "suffix"].flatMap((k) => it.kinds.indexOf(k) >= 0 ? answerForms(it, k) : []);
+  function netIndex() {
+    if (NETX && NETX.items === S.items) return NETX;
+    const byHw = new Map(), rev = new Map(), affix = new Map();
+    S.items.forEach((it) => { if (!byHw.has(it.n.hw)) byHw.set(it.n.hw, it); });
+    S.items.forEach((it) => {
+      ["파생어", "동의어"].forEach((h) => relLines(it, h).forEach((l) => {
+        const w = norm(l.split(" — ")[0]);
+        if (!rev.has(w)) rev.set(w, []);
+        rev.get(w).push(it);
+      }));
+      affixesOf(it).forEach((a) => { if (!affix.has(a)) affix.set(a, []); affix.get(a).push(it); });
+    });
+    NETX = { items: S.items, byHw, rev, affix };
+    return NETX;
+  }
+  function netNodes(it) {
+    const X = netIndex(), nodes = [], seen = new Set([it.n.hw]);
+    const add = (label, type, gloss, parent) => {
+      const key = norm(label);
+      if (type !== "affix") { if (seen.has(key)) return null; seen.add(key); }
+      const n = { label, type, gloss, parent, item: type === "affix" ? null : X.byHw.get(key) || null };
+      nodes.push(n);
+      return n;
+    };
+    const glossOf = (line) => { const k = line.indexOf(" — "); return k > 0 ? line.slice(k + 3) : ""; };
+    affixesOf(it).forEach((a) => {
+      const col = /^-/.test(a) ? "접미사" : "접두사";
+      const line = relLines(it, col).find((l) => l.split(" : ")[0] === a) || "";
+      const others = (X.affix.get(a) || []).filter((o) => o !== it);
+      const p = add(a, "affix", line.split(" : ")[1] || "", null);
+      p.count = others.length;
+      others.slice(0, 3).forEach((o) => add(o.hw, "same", o.row["뜻"], p));
+    });
+    relLines(it, "파생어").forEach((l) => add(l.split(" — ")[0], "deriv", glossOf(l), null));
+    relLines(it, "동의어").slice(0, 6).forEach((l) => {
+      const w = l.split(" — ")[0], o = X.byHw.get(norm(w));
+      add(w, "syn", o ? o.row["뜻"] : "영어 정의: " + glossOf(l), null);
+    });
+    (X.rev.get(it.n.hw) || []).filter((o) => o !== it).slice(0, 4).forEach((o) => add(o.hw, "rev", o.row["뜻"], null));
+    return nodes;
+  }
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function sv(tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  let measureCtx = null;
+  function textW(s, px, weight) {
+    measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
+    measureCtx.font = weight + " " + px + "px -apple-system, system-ui, sans-serif";
+    return measureCtx.measureText(s).width;
+  }
+  function netView(it0) {
+    const box = el("div", { class: "net" });
+    function draw(it) {
+      clear(box);
+      box.append(el("h3", { class: "small muted", text: "연결망" }));
+      const nodes = netNodes(it);
+      if (!nodes.length) { box.append(el("p", { class: "small muted", text: "이 단어에 연결된 단어가 없습니다." })); return; }
+      const W = 400, cx = W / 2, cy = 215;
+      nodes.forEach((n) => {
+        n.text = n.type === "affix" && n.count ? n.label + " · " + n.count : n.label;
+        n.w = Math.ceil(textW(n.text, 13, 600)) + 18;
+      });
+      // 가운데 표제어를 중심으로 한 바퀴(타원)에 1차 노드를 고르게 놓는다.
+      const ring = nodes.filter((n) => !n.parent);
+      ring.forEach((n, i) => {
+        const a = -Math.PI / 2 + (2 * Math.PI * i) / ring.length;
+        n.x = cx + 118 * Math.cos(a); n.y = cy + 128 * Math.sin(a);
+        const kids = nodes.filter((k) => k.parent === n);
+        if (!kids.length) return;
+        // 같은 접사 표제어는 접사 노드 바깥쪽에 한 줄(위·아래 방향) 또는 한 열(좌·우 방향)로 놓는다.
+        const ox = n.x + 58 * Math.cos(a), oy = n.y + 58 * Math.sin(a);
+        if (Math.abs(Math.sin(a)) >= 0.5) {
+          let x = ox - (kids.reduce((s, k) => s + k.w, 0) + 8 * (kids.length - 1)) / 2;
+          kids.forEach((k) => { k.x = x + k.w / 2; k.y = oy; x += k.w + 8; });
+        } else {
+          kids.forEach((k, j) => { k.x = ox + Math.sign(Math.cos(a)) * k.w / 2; k.y = oy + (j - (kids.length - 1) / 2) * 32; });
+        }
+      });
+      nodes.forEach((n) => { n.x = Math.max(n.w / 2 + 2, Math.min(W - n.w / 2 - 2, n.x)); });
+      const ys = nodes.map((n) => n.y).concat([cy]);
+      const top = Math.min.apply(null, ys) - 22, bottom = Math.max.apply(null, ys) + 22;
+      const svg = sv("svg", { viewBox: "0 " + top + " " + W + " " + (bottom - top), role: "group", "aria-label": it.hw + " 연결망" });
+      const gE = sv("g", {}), gN = sv("g", {});
+      svg.append(gE, gN);
+      const pill = (x, y, w, h, cls, label, attrs) => {
+        const g = sv("g", Object.assign({ class: cls }, attrs || {}));
+        g.append(sv("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: h / 2 }));
+        const t = sv("text", { x, y }); t.textContent = label; g.append(t);
+        gN.append(g);
+        return g;
+      };
+      const info = el("div", { class: "info small muted", text: "단어를 누르면 뜻이 보입니다." });
+      let selG = null;
+      nodes.forEach((n) => {
+        const from = n.parent || { x: cx, y: cy };
+        gE.append(sv("line", { class: "edge t-" + n.type + (n.parent ? " sub" : ""), x1: from.x, y1: from.y, x2: n.x, y2: n.y }));
+        const cls = "n t-" + n.type + (n.type !== "affix" && !n.item ? " miss" : "");
+        const g = pill(n.x, n.y, n.w, 26, cls, n.text, { tabindex: "0", role: "button", "aria-label": n.label + ", " + NET_TYPE[n.type] });
+        const show = () => {
+          if (selG) selG.classList.remove("sel");
+          selG = g; g.classList.add("sel");
+          clear(info); info.className = "info";
+          info.append(el("b", { lang: "en", text: n.label }), " ", el("span", { class: "chip", text: NET_TYPE[n.type] }));
+          if (n.type === "affix") info.append(el("div", { text: n.gloss + (n.count ? " · 이 접사를 가진 다른 표제어 " + n.count + "개" : "") }));
+          else {
+            info.append(el("div", { class: "pre", text: n.gloss || "" }));
+            if (n.item) info.append(el("div", { style: "margin-top:6px" }, badges(n.item), el("button", { type: "button", onclick: () => draw(n.item) }, "이 단어를 가운데로")));
+            else info.append(el("div", { class: "small muted", text: "단어장에 없는 단어" }));
+          }
+        };
+        g.addEventListener("click", show);
+        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
+      });
+      pill(cx, cy, Math.ceil(textW(it.hw, 15, 700)) + 22, 30, "n center", it.hw);
+      const lg = el("div", { class: "legend" });
+      ["affix", "deriv", "syn", "rev"].filter((t) => nodes.some((n) => n.type === t)).forEach((t) => lg.append(el("span", { class: "t-" + t, text: NET_TYPE[t] })));
+      if (nodes.some((n) => n.type !== "affix" && !n.item)) lg.append(el("span", { class: "miss", text: "점선: 단어장에 없음" }));
+      box.append(svg, lg, info);
+    }
+    draw(it0);
+    return box;
+  }
+
   function reveal() {
     if (!Q.cur || Q.revealed) return;
     Q.revealed = true;
@@ -808,6 +959,7 @@ th:first-child, td:first-child { text-align: left; }
       ans.append(el("h3", { class: "small muted", style: "margin:4px 0", text: k.col }), relationList(it, k.col));
       ans.append(el("p", { class: "small muted", text: "교재 뜻: " + o["뜻"].replace(/\n/g, " / ") }));
     }
+    ans.append(netView(it));
     const others = RELATED.filter((h) => o[h] && !(KIND[Q.kind] && KIND[Q.kind].col === h));
     if (others.length) {
       const more = el("details", { style: "margin-top:8px" }, el("summary", { style: "padding:6px 0" }, "접두사·접미사·파생어·동의어 보기"));
@@ -1118,7 +1270,7 @@ th:first-child, td:first-child { text-align: left; }
   }
 
   // 테스트에서 순수 함수를 확인할 수 있게 노출한다(데이터는 포함하지 않음).
-  window.__vocab = { parseCSV, buildItems, schedule, norm, canon, maskAnswer, cardId, baseId, kindsFor, answerForms, state: S };
+  window.__vocab = { parseCSV, buildItems, schedule, norm, canon, maskAnswer, cardId, baseId, kindsFor, answerForms, netNodes, state: S };
   init();
 })();
 </script>
